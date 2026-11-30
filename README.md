@@ -20,6 +20,8 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Sauvegarde partagée | Signalements enregistrés dans Supabase et rechargés à l'ouverture du site | `supabase-js` : `insert`, `select`, `order` |
 | Temps réel | Un signalement publié par une autre personne apparaît sans recharger la page | Supabase Realtime : `channel`, `postgres_changes` |
 | Regroupement des marqueurs | Les signalements proches forment une bulle de la couleur de leur catégorie, avec leur nombre ; un clic sur la bulle zoome dessus | Plugin [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) : `L.markerClusterGroup`, `iconCreateFunction`, `zoomToShowLayer` |
+| Choix du fond de carte | Bouton en haut à droite pour passer du plan à la vue satellite | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom` |
+| Vue 3D | Bouton « Vue 3D » : les signalements sur une carte inclinée, avec les bâtiments en volume et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
 | Validation et erreurs | Données invalides ignorées, mode local de secours, formulaire conservé si l'envoi échoue | `try` / `catch` / `finally`, `async` / `await` |
 | Adaptation et accessibilité | Ordinateur et téléphone, navigation au clavier, messages lus par les lecteurs d'écran | `@media`, lien d'évitement, `aria-live` |
 
@@ -66,6 +68,36 @@ Quand beaucoup de signalements sont proches, la carte devient illisible. Le plug
 
 Chaque catégorie a son propre groupe `L.markerClusterGroup` (au lieu d'un simple `L.layerGroup`). Ce groupe s'utilise exactement comme un groupe de couches : les filtres l'ajoutent ou le retirent de la carte de la même façon, et les bulles gardent la couleur de leur catégorie. Si le plugin ne se charge pas, le site revient automatiquement à un `L.layerGroup` sans regroupement.
 
+## Comment fonctionne le choix du fond de carte
+
+Le site propose deux fonds de carte, chacun étant une couche de tuiles `L.tileLayer` : **Plan** (OpenStreetMap) et **Satellite** (images aériennes Esri World Imagery). Le contrôle `L.control.layers` les présente comme des *couches de base* : un seul est affiché à la fois, au moyen de boutons radio. Les épingles, les bulles et les filtres restent au-dessus, quel que soit le fond choisi.
+
+Les images satellite n'existent que jusqu'au zoom 18 : l'option `maxNativeZoom: 18` indique à Leaflet d'agrandir ces images au zoom 19 au lieu d'afficher des cases vides. Sur téléphone, le contrôle reste replié en icône pour ne pas cacher la carte.
+
+## Comment fonctionne la vue 3D
+
+Leaflet assemble des images plates (tuiles *raster*) : il ne fait que de la 2D. Pour montrer le quartier en 3D, la page `vue3d.html` utilise une deuxième bibliothèque, **MapLibre GL JS**, qui dessine la carte avec WebGL (la carte graphique) à partir de données *vectorielles*. Les tuiles viennent d'**OpenFreeMap** (style *Liberty*), gratuites et sans clé.
+
+- La caméra est inclinée (`pitch: 60`) et tournée (`bearing: -20`) ; on peut l'incliner et la faire pivoter avec un clic droit, Ctrl + glisser, ou deux doigts sur téléphone.
+- Les bâtiments deviennent des volumes grâce à une couche `fill-extrusion` : chaque polygone de bâtiment est « extrudé » à sa hauteur (`render_height`).
+- Les signalements sont chargés depuis la même table Supabase, avec les mêmes épingles colorées et le temps réel. La vue 3D est en lecture seule : on ajoute un signalement depuis la carte 2D.
+- Attention à l'ordre des coordonnées : MapLibre utilise `[longitude, latitude]`, Leaflet `[latitude, longitude]`.
+- Si le navigateur ne gère pas WebGL, un message invite à utiliser la carte 2D.
+
+**Limites :** à Chicoutimi, les bâtiments sont des blocs simples (les modèles détaillés n'existent que pour quelques monuments célèbres), et leur hauteur dépend des données OpenStreetMap disponibles.
+
+### Leaflet ou MapLibre ?
+
+| Critère | Leaflet (carte principale) | MapLibre GL JS (vue 3D) |
+|---|---|---|
+| Rendu | Images (tuiles raster), 2D | WebGL, données vectorielles, 3D |
+| Inclinaison, rotation, bâtiments en volume | Non | Oui |
+| Poids et simplicité | Très léger, API simple | Plus lourd, plus complexe |
+| Compatibilité | Tous les navigateurs | Nécessite WebGL |
+| Plugins utilisés dans SafeMap | markercluster, contrôle de couches | — |
+
+Pour signaler des problèmes de quartier, la 2D suffit et reste plus légère : Leaflet reste donc la carte principale, et la 3D est une vue complémentaire.
+
 ## Comment fonctionne le temps réel
 
 Après le chargement des signalements, le site ouvre un canal Supabase qui écoute les ajouts (`INSERT`) dans la table `signalements`. Quand quelqu'un publie un signalement, Supabase l'envoie immédiatement à tous les navigateurs ouverts, qui l'ajoutent à la carte.
@@ -76,12 +108,14 @@ Notre propre signalement nous revient aussi par ce canal. Pour ne pas l'afficher
 
 ```
 SafeMap/
-├── index.html             Structure de la page (HTML sémantique)
+├── index.html             Carte principale 2D (Leaflet) et formulaire
+├── vue3d.html             Vue 3D des signalements (MapLibre GL JS)
 ├── css/style.css          Apparence, couleurs des catégories et adaptation mobile
 ├── js/
 │   ├── spclient.js        Connexion à Supabase (URL et clé publique)
 │   ├── signalement.js     Enregistrement d'un signalement dans la table
-│   └── app.js             Logique de l'application, en 12 sections commentées
+│   ├── app.js             Logique de la carte 2D, en sections commentées
+│   └── vue3d.js           Logique de la vue 3D
 └── supabase.sql           Table, politiques de sécurité (RLS) et temps réel
 ```
 
@@ -89,7 +123,7 @@ SafeMap/
 
 | Membre | Contributions principales |
 |---|---|
-| Abdelaali Kaina | Mise en place du dépôt et de la structure HTML/CSS ; carte Leaflet et choix de l'emplacement ; géolocalisation « Ma position » ; formulaire de signalement ; temps réel Supabase ; regroupement des marqueurs (Leaflet.markercluster) ; mise en ligne sur GitHub Pages ; documentation |
+| Abdelaali Kaina | Mise en place du dépôt et de la structure HTML/CSS ; carte Leaflet et choix de l'emplacement ; géolocalisation « Ma position » ; formulaire de signalement ; temps réel Supabase ; regroupement des marqueurs (Leaflet.markercluster) ; choix du fond de carte (plan ou satellite) ; limites de la carte ; vue 3D (MapLibre GL JS) ; mise en ligne sur GitHub Pages ; documentation |
 | Gilbrin Matheis | Ajustements mobile et accessibilité ; premiers filtres par catégorie ; connexion à Supabase (`spclient.js`) ; enregistrement des signalements (`signalement.js`) |
 | Gibert Kilyan | Marqueurs personnalisés par catégorie (`L.divIcon`) ; correction des filtres et des compteurs ; chargement et affichage des signalements enregistrés ; fiabilisation de l'enregistrement |
 
@@ -105,6 +139,9 @@ L'historique complet est visible dans les commits et les *pull requests* du dép
 
 - [Leaflet](https://leafletjs.com) — bibliothèque de cartographie (licence BSD-2).
 - [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) — regroupement des marqueurs (licence MIT).
+- Images satellite © [Esri](https://www.esri.com/) World Imagery (Maxar, Earthstar Geographics).
+- [MapLibre GL JS](https://maplibre.org) — carte 3D (licence BSD-3).
+- [OpenFreeMap](https://openfreemap.org) — tuiles vectorielles et bâtiments 3D (données © OpenStreetMap).
 - © [Contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright) — fond de carte.
 - [Supabase](https://supabase.com) — base de données et temps réel.
 
