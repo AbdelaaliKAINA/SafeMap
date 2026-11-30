@@ -3,6 +3,7 @@
  * Sommaire : 1. Variables  2. Base  3. Barre du haut  4. Disposition
  *            5. Panneaux  6. Formulaire  7. Boutons  8. Carte
  *            9. Notification et pied de page  10. Accessibilité  11. Adaptation mobile
+ *            12. Vue 3D (page vue3d.html)
  * ========================================================================= */
 
 /* 1. Variables (charte graphique) ---------------------------------------- */
@@ -387,6 +388,32 @@ textarea {
   border-radius: 50%;
 }
 
+/* Contrôle du fond de carte (L.control.layers) : même police et mêmes coins que le site */
+.leaflet-control-layers {
+  border: 0;
+  border-radius: var(--rayon);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.leaflet-control-layers-expanded {
+  padding: 8px 12px;
+}
+
+.leaflet-control-layers label {
+  display: flex;     /* annule le display: block des étiquettes du formulaire */
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.leaflet-control-layers input {
+  accent-color: var(--couleur-principale);
+}
+
 /* 9. Notification et pied de page --------------------------------------- */
 .notification {
   position: fixed;
@@ -538,5 +565,93 @@ a:focus-visible {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* 12. Vue 3D (page vue3d.html, carte MapLibre GL JS) ---------------------- */
+
+/* Lien présenté comme un bouton (« Vue 3D », « ← Carte 2D ») */
+a.bouton {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* La carte 3D occupe toute la hauteur entre la barre du haut et le pied de page */
+.disposition-3d {
+  position: relative;
+  height: calc(100vh - var(--hauteur-barre) - var(--hauteur-pied));
+  min-height: 450px;
+}
+
+#carte-3d {
+  width: 100%;
+  height: 100%;
+  background: var(--couleur-fond);
+}
+
+/* Les épingles reprennent le style de la carte 2D ; MapLibre a besoin de leur taille */
+.vue3d .marqueur {
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+}
+
+/* Fenêtres d'information MapLibre : même police que le site */
+.maplibregl-popup-content {
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.maplibregl-popup-content p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* Encadré d'aide en haut à gauche de la carte 3D */
+.aide-3d {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 280px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.13);
+  font-size: 12px;
+  color: var(--couleur-texte-secondaire);
+}
+
+.aide-3d strong {
+  color: var(--couleur-texte);
+  font-size: 14px;
+}
+
+/* Message affiché à la place de la carte quand la 3D est impossible */
+.erreur-3d {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+  color: var(--couleur-texte-secondaire);
+}
+
+@media (max-width: 850px) {
+  .disposition-3d {
+    height: 75vh;
+    min-height: 380px;
+  }
+
+  .aide-3d {
+    right: 12px;
+    max-width: none;
+    font-size: 11px;
   }
 }
