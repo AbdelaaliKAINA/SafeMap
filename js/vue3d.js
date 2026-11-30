@@ -1,0 +1,309 @@
+/*
+ * SafeMap — vue 3D des signalements
+ * ---------------------------------
+ * Cette page affiche les mêmes signalements que la carte 2D (Leaflet), mais sur
+ * une carte 3D faite avec MapLibre GL JS : la carte est inclinée et les
+ * bâtiments sont dessinés en volume grâce aux tuiles vectorielles d'OpenFreeMap
+ * (gratuites, sans clé ni inscription).
+ *
+ * Pourquoi une deuxième bibliothèque ? Leaflet assemble des images plates
+ * (tuiles « raster ») : il ne sait faire que de la 2D. MapLibre dessine la carte
+ * avec WebGL à partir de données vectorielles, ce qui permet l'inclinaison, la
+ * rotation et les bâtiments en 3D. La carte principale reste en Leaflet ;
+ * cette page sert de vue complémentaire, en lecture seule.
+ *
+ * Sections :
+ *   1. Constantes
+ *   2. Références DOM et outils
+ *   3. Création de la carte 3D
+ *   4. Bâtiments en 3D
+ *   5. Marqueurs des signalements
+ *   6. Chargement depuis Supabase et temps réel
+ *   7. Démarrage
+ */
+
+"use strict";
+
+/* =========================================================================
+ * 1. CONSTANTES
+ * ========================================================================= */
+
+// Attention : MapLibre utilise l'ordre [longitude, latitude],
+// alors que Leaflet utilise [latitude, longitude].
+const CENTRE_3D = [-71.0527, 48.4204]; // campus de l'UQAC, Chicoutimi
+
+// Style de carte OpenFreeMap « Liberty » : il contient les bâtiments avec leur hauteur
+const STYLE_3D = "https://tiles.openfreemap.org/styles/liberty";
+
+// Mêmes catégories que la carte 2D (js/app.js)
+const CATEGORIES = {
+  voirie:    { nom: "Voirie",    emoji: "🚧" },
+  eclairage: { nom: "Éclairage", emoji: "💡" },
+  securite:  { nom: "Sécurité",  emoji: "🛡️" },
+  autre:     { nom: "Autre",     emoji: "📍" }
+};
+
+const DESCRIPTION_MIN = 5;
+const DESCRIPTION_MAX = 500;
+const DUREE_NOTIFICATION = 5000;
+
+
+/* =========================================================================
+ * 2. RÉFÉRENCES DOM ET OUTILS
+ * ========================================================================= */
+
+const elements = {
+  mode:         document.querySelector("#mode"),
+  conteneur:    document.querySelector("#carte-3d"),
+  notification: document.querySelector("#notification")
+};
+
+let minuterieNotification = null;
+let carte3d = null;
+const idsAffiches = new Set(); // ids des signalements déjà sur la carte (évite les doublons)
+
+// Affiche un message temporaire en bas de l'écran (annoncé aussi aux lecteurs d'écran)
+function notifier(message) {
+  elements.notification.textContent = message;
+  elements.notification.hidden = false;
+  clearTimeout(minuterieNotification);
+  minuterieNotification = setTimeout(function () {
+    elements.notification.hidden = true;
+  }, DUREE_NOTIFICATION);
+}
+
+// Même vérification que la carte 2D : on n'affiche que des signalements valides
+function estSignalementValide(signalement) {
+  if (signalement === null || typeof signalement !== "object") {
+    return false;
+  }
+  if (!Object.hasOwn(CATEGORIES, signalement.categorie)) {
+    return false;
+  }
+  if (typeof signalement.description !== "string") {
+    return false;
+  }
+  const longueur = signalement.description.trim().length;
+  if (longueur < DESCRIPTION_MIN || longueur > DESCRIPTION_MAX) {
+    return false;
+  }
+  return Number.isFinite(signalement.lat) && Math.abs(signalement.lat) <= 90 &&
+         Number.isFinite(signalement.lng) && Math.abs(signalement.lng) <= 180;
+}
+
+// La 3D a besoin de WebGL (la carte graphique du navigateur). Certains vieux
+// appareils ou navigateurs ne l'ont pas : on le vérifie avant de créer la carte.
+function webglDisponible() {
+  try {
+    const canevas = document.createElement("canvas");
+    return Boolean(window.WebGLRenderingContext &&
+      (canevas.getContext("webgl") || canevas.getContext("experimental-webgl")));
+  } catch (erreur) {
+    return false;
+  }
+}
+
+// Remplace la carte par un message quand la 3D est impossible
+function afficherErreur3D(message) {
+  const texte = document.createElement("p");
+  texte.className = "erreur-3d";
+  texte.textContent = message;
+  elements.conteneur.replaceChildren(texte);
+  elements.mode.textContent = "3D indisponible";
+}
+
+
+/* =========================================================================
+ * 3. CRÉATION DE LA CARTE 3D
+ * ========================================================================= */
+
+function creerCarte3D() {
+  carte3d = new maplibregl.Map({
+    container: "carte-3d",
+    style: STYLE_3D,
+    center: CENTRE_3D,
+    zoom: 15.5,
+    pitch: 60,      // inclinaison de la caméra en degrés (0 = vue de dessus)
+    bearing: -20,   // rotation de la carte en degrés (0 = nord en haut)
+    maxPitch: 70
+  });
+
+  // Boutons zoom + boussole ; visualizePitch fait pencher la boussole avec la carte
+  carte3d.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  carte3d.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+
+  carte3d.on("load", function () {
+    ajouterBatiments3D();
+    chargerSignalements();
+  });
+
+  // Erreur de chargement (tuiles, style…) : on prévient sans bloquer la page
+  carte3d.on("error", function (evenement) {
+    console.warn("Carte 3D :", evenement.error);
+  });
+}
+
+
+/* =========================================================================
+ * 4. BÂTIMENTS EN 3D
+ * ========================================================================= */
+
+// Le style Liberty contient déjà une couche de bâtiments en volume (type
+// « fill-extrusion »). Par sécurité, si elle n'existe pas, on l'ajoute nous-mêmes
+// à partir des données « building » des tuiles OpenFreeMap (source « openmaptiles »).
+function ajouterBatiments3D() {
+  const dejaEn3D = carte3d.getStyle().layers.some(function (couche) {
+    return couche.type === "fill-extrusion";
+  });
+  if (dejaEn3D || !carte3d.getSource("openmaptiles")) {
+    return;
+  }
+  carte3d.addLayer({
+    id: "batiments-3d",
+    type: "fill-extrusion",          // extrusion : un polygone devient un volume
+    source: "openmaptiles",
+    "source-layer": "building",
+    minzoom: 14,
+    paint: {
+      "fill-extrusion-color": "#dfe5e5",
+      // hauteur du bâtiment en mètres (10 m si elle n'est pas connue)
+      "fill-extrusion-height": ["coalesce", ["get", "render_height"], 10],
+      "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+      "fill-extrusion-opacity": 0.85
+    }
+  });
+}
+
+
+/* =========================================================================
+ * 5. MARQUEURS DES SIGNALEMENTS
+ * ========================================================================= */
+
+// Contenu de la fenêtre d'information, créé avec textContent (jamais innerHTML)
+function creerContenuPopup(signalement) {
+  const infos = CATEGORIES[signalement.categorie];
+  const contenu = document.createElement("div");
+  const titre = document.createElement("strong");
+  titre.textContent = infos.emoji + " " + infos.nom;
+  const texte = document.createElement("p");
+  texte.textContent = signalement.description;
+  contenu.append(titre, texte);
+  return contenu;
+}
+
+// Crée l'épingle HTML d'un signalement : même apparence que sur la carte 2D
+// (classes .marqueur et .marqueur-epingle de style.css).
+function creerElementMarqueur(signalement) {
+  const infos = CATEGORIES[signalement.categorie];
+  const element = document.createElement("div");
+  element.className = "marqueur " + signalement.categorie;
+  element.tabIndex = 0;                       // atteignable au clavier
+  element.setAttribute("role", "button");
+  element.setAttribute("aria-label", "Signalement " + infos.nom + " : " + signalement.description);
+
+  const epingle = document.createElement("span");
+  epingle.className = "marqueur-epingle";
+  epingle.setAttribute("aria-hidden", "true");
+  const symbole = document.createElement("span");
+  symbole.className = "marqueur-symbole";
+  symbole.textContent = infos.emoji;
+  epingle.append(symbole);
+  element.append(epingle);
+  return element;
+}
+
+// Place un signalement sur la carte 3D (une seule fois par id)
+function ajouterMarqueur(signalement) {
+  if (idsAffiches.has(signalement.id)) {
+    return false;
+  }
+  idsAffiches.add(signalement.id);
+
+  const element = creerElementMarqueur(signalement);
+  const fenetre = new maplibregl.Popup({ offset: 38 }).setDOMContent(creerContenuPopup(signalement));
+  const marqueur = new maplibregl.Marker({
+    element: element,
+    anchor: "center",
+    offset: [0, -24]   // remonte l'épingle pour que sa pointe soit sur le lieu exact
+  })
+    .setLngLat([signalement.lng, signalement.lat])   // ordre [longitude, latitude]
+    .setPopup(fenetre)
+    .addTo(carte3d);
+
+  // Au clavier : Entrée ou Espace ouvre la fenêtre d'information
+  element.addEventListener("keydown", function (evenement) {
+    if (evenement.key === "Enter" || evenement.key === " ") {
+      evenement.preventDefault();
+      marqueur.togglePopup();
+    }
+  });
+  return true;
+}
+
+
+/* =========================================================================
+ * 6. CHARGEMENT DEPUIS SUPABASE ET TEMPS RÉEL
+ * ========================================================================= */
+
+async function chargerSignalements() {
+  if (!window.supabaseClient) {
+    elements.mode.textContent = "Mode local";
+    notifier("Supabase indisponible : aucun signalement à afficher.");
+    return;
+  }
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("signalements")
+      .select("*")
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      throw error;
+    }
+
+    const valides = data.filter(estSignalementValide);
+    valides.forEach(ajouterMarqueur);
+    elements.mode.textContent = "Mode partagé · Supabase";
+    notifier(valides.length + " signalement(s) affiché(s) en 3D.");
+    ecouterNouveauxSignalements();
+  } catch (erreur) {
+    elements.mode.textContent = "Mode local (secours)";
+    notifier("Impossible de charger les signalements.");
+    console.error("Supabase :", erreur);
+  }
+}
+
+// Comme sur la carte 2D : un signalement publié ailleurs apparaît sans recharger
+function ecouterNouveauxSignalements() {
+  supabaseClient
+    .channel("signalements-vue-3d")
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "signalements" },
+      function (changement) {
+        const nouveau = changement.new;
+        if (estSignalementValide(nouveau) && ajouterMarqueur(nouveau)) {
+          notifier("Nouveau signalement : " + CATEGORIES[nouveau.categorie].nom);
+        }
+      }
+    )
+    .subscribe(function (etat) {
+      if (etat !== "SUBSCRIBED") {
+        console.warn("Temps réel :", etat);
+      }
+    });
+}
+
+
+/* =========================================================================
+ * 7. DÉMARRAGE
+ * ========================================================================= */
+
+if (typeof window.maplibregl === "undefined") {
+  afficherErreur3D("La bibliothèque 3D n'a pas pu être chargée. Vérifiez votre connexion Internet.");
+} else if (!webglDisponible()) {
+  afficherErreur3D("Votre navigateur ne permet pas l'affichage en 3D (WebGL indisponible). Utilisez la carte 2D.");
+} else {
+  creerCarte3D();
+}
