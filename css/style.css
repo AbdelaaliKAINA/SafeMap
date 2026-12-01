@@ -632,6 +632,39 @@ a.bouton {
   font-size: 14px;
 }
 
+/* Choix du fond de carte dans la vue 3D (Plan / Satellite) */
+.choix-fond {
+  display: flex;
+  gap: 14px;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--couleur-bordure);
+}
+
+.choix-fond legend {
+  float: left;          /* place la légende sur la même ligne que les boutons */
+  margin-right: 4px;
+  padding: 0;
+  font-weight: 700;
+  color: var(--couleur-texte);
+}
+
+.choix-fond label {
+  display: flex;        /* annule le display: block des étiquettes du formulaire */
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--couleur-texte);
+  cursor: pointer;
+}
+
+.choix-fond input {
+  accent-color: var(--couleur-principale);
+}
+
 /* Message affiché à la place de la carte quand la 3D est impossible */
 .erreur-3d {
   display: grid;
