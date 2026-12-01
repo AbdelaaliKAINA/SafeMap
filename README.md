@@ -21,7 +21,7 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Temps réel | Un signalement publié par une autre personne apparaît sans recharger la page | Supabase Realtime : `channel`, `postgres_changes` |
 | Regroupement des marqueurs | Les signalements proches forment une bulle de la couleur de leur catégorie, avec leur nombre ; un clic sur la bulle zoome dessus | Plugin [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) : `L.markerClusterGroup`, `iconCreateFunction`, `zoomToShowLayer` |
 | Choix du fond de carte | Bouton en haut à droite pour passer du plan à la vue satellite | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom` |
-| Vue 3D | Bouton « Vue 3D » : les signalements sur une carte inclinée, avec les bâtiments en volume et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
+| Vue 3D | Bouton « Vue 3D » : les signalements sur une carte inclinée, avec les bâtiments en volume, le choix plan ou satellite et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
 | Validation et erreurs | Données invalides ignorées, mode local de secours, formulaire conservé si l'envoi échoue | `try` / `catch` / `finally`, `async` / `await` |
 | Adaptation et accessibilité | Ordinateur et téléphone, navigation au clavier, messages lus par les lecteurs d'écran | `@media`, lien d'évitement, `aria-live` |
 
@@ -80,6 +80,7 @@ Leaflet assemble des images plates (tuiles *raster*) : il ne fait que de la 2D. 
 
 - La caméra est inclinée (`pitch: 60`) et tournée (`bearing: -20`) ; on peut l'incliner et la faire pivoter avec un clic droit, Ctrl + glisser, ou deux doigts sur téléphone.
 - Les bâtiments deviennent des volumes grâce à une couche `fill-extrusion` : chaque polygone de bâtiment est « extrudé » à sa hauteur (`render_height`).
+- Un choix **Plan / Satellite** permet d'afficher les images satellite d'Esri (les mêmes que sur la carte 2D). Elles sont ajoutées comme une couche `raster` insérée *sous* les bâtiments et les noms de rues, qui restent visibles par-dessus ; `setLayoutProperty(…, "visibility", …)` les affiche ou les cache.
 - Les signalements sont chargés depuis la même table Supabase, avec les mêmes épingles colorées et le temps réel. La vue 3D est en lecture seule : on ajoute un signalement depuis la carte 2D.
 - Attention à l'ordre des coordonnées : MapLibre utilise `[longitude, latitude]`, Leaflet `[latitude, longitude]`.
 - Si le navigateur ne gère pas WebGL, un message invite à utiliser la carte 2D.
