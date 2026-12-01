@@ -609,6 +609,13 @@ a.bouton {
   overflow-wrap: anywhere;
 }
 
+.temps-publication {
+  display: block;
+  margin-top: 6px;
+  color: var(--couleur-texte-secondaire);
+  font-size: 12px;
+}
+
 /* Encadré d'aide en haut à gauche de la carte 3D */
 .aide-3d {
   position: absolute;
