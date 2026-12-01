@@ -10,6 +10,7 @@
  *   6. Chargement des signalements déjà enregistrés dans Supabase
  *   7. Temps réel : les signalements des autres apparaissent sans recharger la page
  *   8. Regroupement des signalements proches en bulles (plugin Leaflet.markercluster)
+ *   9. Choix du fond de carte : plan ou satellite (L.control.layers)
  *
  * Les nouveaux signalements sont enregistrés dans Supabase (voir signalement.js).
  * Si Supabase n'est pas disponible, ils sont gardés pendant la visite seulement.
@@ -79,13 +80,13 @@ const casesFiltres = Array.from(document.querySelectorAll(".filtres input[type='
  * 4. CARTE LEAFLET
  * ========================================================================= */
 
-// maxZoom est donné à la carte dès sa création : le plugin Leaflet.markercluster
-// en a besoin, et les groupes de regroupement sont créés avant la couche de tuiles
-// (qui fixerait sinon ce zoom maximum). Sans lui : « Map has no maxZoom specified ».
 // Limites du monde (latitude, longitude) : la carte ne peut pas être glissée au-delà
 const LIMITES_MONDE = L.latLngBounds([-85, -180], [85, 180]);
 
 const carte = L.map("carte", {
+  // maxZoom est donné à la carte dès sa création : le plugin Leaflet.markercluster
+  // en a besoin, et les groupes de regroupement sont créés avant les fonds de carte
+  // (qui fixeraient sinon ce zoom maximum). Sans lui : « Map has no maxZoom specified ».
   maxZoom: 19,
   minZoom: 3,                  // on ne peut plus dézoomer au point de voir le monde se répéter
   maxBounds: LIMITES_MONDE,    // empêche de glisser la carte dans les zones grises
@@ -142,13 +143,40 @@ Object.keys(CATEGORIES).forEach(function (categorie) {
   iconesCategories[categorie] = creerIcone(categorie);
 });
 
-// Tuiles OpenStreetMap ({z} = zoom, {x} et {y} = position de la tuile).
-// L'attribution est obligatoire selon la politique d'utilisation d'OpenStreetMap.
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+// Fonds de carte. Une couche de tuiles ({z} = zoom, {x} et {y} = position de la tuile)
+// est une série d'images assemblées par Leaflet. Chaque fournisseur exige son attribution.
+
+// Plan : tuiles OpenStreetMap (fond par défaut)
+const fondPlan = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   noWrap: true,   // les tuiles ne sont pas répétées à gauche et à droite du monde
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-}).addTo(carte);
+});
+
+// Satellite : images aériennes Esri World Imagery (gratuites, attribution obligatoire).
+// Attention : ce service place {y} AVANT {x} dans l'adresse des tuiles.
+const fondSatellite = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    maxNativeZoom: 18, // au-delà, Leaflet agrandit les images du niveau 18 au lieu d'afficher du vide
+    noWrap: true,
+    attribution: 'Images &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics'
+  }
+);
+
+fondPlan.addTo(carte);
+
+// Contrôle de couches : une petite boîte en haut à droite pour choisir le fond de carte.
+// Les fonds sont des « couches de base » : un seul est affiché à la fois (boutons radio).
+// Sur petit écran, la boîte reste repliée en icône pour ne pas cacher la carte.
+const petitEcran = typeof window.matchMedia === "function" &&
+  window.matchMedia("(max-width: 850px)").matches;
+
+L.control.layers(
+  { "Plan": fondPlan, "Satellite": fondSatellite },
+  null,                                   // pas de couches superposées : les filtres s'en chargent
+  { position: "topright", collapsed: petitEcran }
+).addTo(carte);
 
 
 /* =========================================================================
