@@ -19,7 +19,8 @@
  *   4. Bâtiments en 3D
  *   5. Marqueurs des signalements
  *   6. Chargement depuis Supabase et temps réel
- *   7. Démarrage
+ *   7. Fond satellite
+ *   8. Démarrage
  */
 
 "use strict";
@@ -47,6 +48,11 @@ const DESCRIPTION_MIN = 5;
 const DESCRIPTION_MAX = 500;
 const DUREE_NOTIFICATION = 5000;
 
+// Images satellite Esri World Imagery (les mêmes que sur la carte 2D).
+// Attention : ce service place {y} AVANT {x} dans l'adresse des tuiles.
+const TUILES_SATELLITE =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+
 
 /* =========================================================================
  * 2. RÉFÉRENCES DOM ET OUTILS
@@ -55,6 +61,7 @@ const DUREE_NOTIFICATION = 5000;
 const elements = {
   mode:         document.querySelector("#mode"),
   conteneur:    document.querySelector("#carte-3d"),
+  choixFond:    document.querySelectorAll("input[name='fond-3d']"),
   notification: document.querySelector("#notification")
 };
 
@@ -134,6 +141,7 @@ function creerCarte3D() {
 
   carte3d.on("load", function () {
     ajouterBatiments3D();
+    ajouterFondSatellite();
     chargerSignalements();
   });
 
@@ -297,7 +305,45 @@ function ecouterNouveauxSignalements() {
 
 
 /* =========================================================================
- * 7. DÉMARRAGE
+ * 7. FOND SATELLITE
+ * ========================================================================= */
+
+// Ajoute les images satellite comme une couche « raster » (des images, pas des
+// données vectorielles), cachée au départ. Elle est insérée SOUS les bâtiments 3D
+// et les noms de rues : on garde ainsi les volumes et les étiquettes par-dessus.
+function ajouterFondSatellite() {
+  carte3d.addSource("satellite", {
+    type: "raster",
+    tiles: [TUILES_SATELLITE],
+    tileSize: 256,
+    maxzoom: 18,   // au-delà, MapLibre agrandit les images du niveau 18
+    attribution: 'Images &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics'
+  });
+
+  // Première couche de bâtiments 3D ou de texte : le satellite se place juste avant
+  const premiereCoucheDessus = carte3d.getStyle().layers.find(function (couche) {
+    return couche.type === "fill-extrusion" || couche.type === "symbol";
+  });
+
+  carte3d.addLayer({
+    id: "fond-satellite",
+    type: "raster",
+    source: "satellite",
+    layout: { visibility: "none" }   // caché tant qu'on n'a pas choisi « Satellite »
+  }, premiereCoucheDessus ? premiereCoucheDessus.id : undefined);
+
+  // Les boutons radio « Plan » / « Satellite » affichent ou cachent cette couche
+  elements.choixFond.forEach(function (bouton) {
+    bouton.addEventListener("change", function () {
+      const satellite = bouton.value === "satellite" && bouton.checked;
+      carte3d.setLayoutProperty("fond-satellite", "visibility", satellite ? "visible" : "none");
+    });
+  });
+}
+
+
+/* =========================================================================
+ * 8. DÉMARRAGE
  * ========================================================================= */
 
 if (typeof window.maplibregl === "undefined") {
