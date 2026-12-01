@@ -19,6 +19,7 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Filtres et compteurs | Afficher ou masquer une catégorie, « Tout afficher », total et signalements affichés | un `L.layerGroup` par catégorie, `addTo` / `removeLayer` |
 | Sauvegarde partagée | Signalements enregistrés dans Supabase et rechargés à l'ouverture du site | `supabase-js` : `insert`, `select`, `order` |
 | Temps réel | Un signalement publié par une autre personne apparaît sans recharger la page | Supabase Realtime : `channel`, `postgres_changes` |
+| Temps écoulé | Chaque fenêtre de signalement indique depuis combien de temps il a été publié, en 2D et en 3D ; l'affichage se rafraîchit chaque minute | `formaterTempsPublication`, `Intl.RelativeTimeFormat` |
 | Regroupement des marqueurs | Les signalements proches forment une bulle de la couleur de leur catégorie, avec leur nombre ; un clic sur la bulle zoome dessus | Plugin [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) : `L.markerClusterGroup`, `iconCreateFunction`, `zoomToShowLayer` |
 | Choix du fond de carte | Bouton en haut à droite pour passer du plan à la vue satellite | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom` |
 | Vue 3D | Bouton « Vue 3D » : les signalements sur une carte inclinée, avec les bâtiments en volume, le choix plan ou satellite et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |

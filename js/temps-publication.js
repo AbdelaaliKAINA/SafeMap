@@ -2,6 +2,8 @@
 
 const formateurTempsPublication = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
 
+// Convertit created_at en durée relative française, des secondes aux années.
+// Retourne « Date inconnue » si l'horodatage est absent ou invalide.
 function formaterTempsPublication(createdAt) {
   if (createdAt === null || createdAt === undefined || createdAt === "") {
     return "Date inconnue";

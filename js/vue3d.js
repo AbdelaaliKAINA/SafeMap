@@ -195,6 +195,7 @@ function creerContenuPopup(signalement) {
   titre.textContent = infos.emoji + " " + infos.nom;
   const texte = document.createElement("p");
   texte.textContent = signalement.description;
+  // Le temps relatif est actualisé par le script partagé temps-publication.js.
   contenu.append(titre, texte, creerTempsPublication(signalement.created_at));
   return contenu;
 }
