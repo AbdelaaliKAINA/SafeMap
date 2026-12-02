@@ -11,6 +11,7 @@
  *   7. Temps réel : les signalements des autres apparaissent sans recharger la page
  *   8. Regroupement des signalements proches en bulles (plugin Leaflet.markercluster)
  *   9. Choix du fond de carte : plan ou satellite (L.control.layers)
+ *  10. Échelle de distance en bas de la carte (L.control.scale)
  *
  * Les nouveaux signalements sont enregistrés dans Supabase (voir signalement.js).
  * Si Supabase n'est pas disponible, ils sont gardés pendant la visite seulement.
@@ -177,6 +178,16 @@ L.control.layers(
   null,                                   // pas de couches superposées : les filtres s'en chargent
   { position: "topright", collapsed: petitEcran }
 ).addTo(carte);
+
+// Échelle de distance en bas à gauche (« 200 m », « 1 km »…).
+// Leaflet recalcule sa longueur à chaque zoom ou déplacement, car la distance
+// représentée par un pixel change selon le zoom et la latitude.
+L.control.scale({
+  position: "bottomleft",
+  metric: true,      // mètres et kilomètres
+  imperial: false,   // pas de pieds ni de milles
+  maxWidth: 150      // largeur maximale de la barre, en pixels
+}).addTo(carte);
 
 
 /* =========================================================================
