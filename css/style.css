@@ -414,6 +414,17 @@ textarea {
   accent-color: var(--couleur-principale);
 }
 
+/* Échelle de distance (L.control.scale) : lisible sur le plan comme sur le satellite */
+.leaflet-control-scale-line {
+  border: 2px solid var(--couleur-texte);
+  border-top: 0;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--couleur-texte);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* 9. Notification et pied de page --------------------------------------- */
 .notification {
   position: fixed;
