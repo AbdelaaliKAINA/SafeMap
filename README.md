@@ -21,6 +21,7 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Temps réel | Un signalement publié par une autre personne apparaît sans recharger la page | Supabase Realtime : `channel`, `postgres_changes` |
 | Temps écoulé | Chaque fenêtre de signalement indique depuis combien de temps il a été publié, en 2D et en 3D ; l'affichage se rafraîchit chaque minute | `formaterTempsPublication`, `Intl.RelativeTimeFormat` |
 | Regroupement des marqueurs | Les signalements proches forment une bulle de la couleur de leur catégorie, avec leur nombre ; un clic sur la bulle zoome dessus | Plugin [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) : `L.markerClusterGroup`, `iconCreateFunction`, `zoomToShowLayer` |
+| Échelle de distance | Barre en bas à gauche qui indique la distance réelle (« 200 m », « 1 km ») et s'ajuste au zoom | `L.control.scale` (`metric`, `imperial`, `maxWidth`) |
 | Choix du fond de carte | Bouton en haut à droite pour passer du plan à la vue satellite | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom` |
 | Vue 3D | Bouton « Vue 3D » : les signalements sur une carte inclinée, avec les bâtiments en volume, le choix plan ou satellite et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
 | Validation et erreurs | Données invalides ignorées, mode local de secours, formulaire conservé si l'envoi échoue | `try` / `catch` / `finally`, `async` / `await` |
@@ -125,7 +126,7 @@ SafeMap/
 
 | Membre | Contributions principales |
 |---|---|
-| Abdelaali Kaina | Mise en place du dépôt et de la structure HTML/CSS ; carte Leaflet et choix de l'emplacement ; géolocalisation « Ma position » ; formulaire de signalement ; temps réel Supabase ; regroupement des marqueurs (Leaflet.markercluster) ; choix du fond de carte (plan ou satellite) ; limites de la carte ; vue 3D (MapLibre GL JS) ; mise en ligne sur GitHub Pages ; documentation |
+| Abdelaali Kaina | Mise en place du dépôt et de la structure HTML/CSS ; carte Leaflet et choix de l'emplacement ; géolocalisation « Ma position » ; formulaire de signalement ; temps réel Supabase ; regroupement des marqueurs (Leaflet.markercluster) ; choix du fond de carte (plan ou satellite) ; limites de la carte ; échelle de distance ; vue 3D (MapLibre GL JS) ; mise en ligne sur GitHub Pages ; documentation |
 | Gilbrin Matheis | Ajustements mobile et accessibilité ; premiers filtres par catégorie ; connexion à Supabase (`spclient.js`) ; enregistrement des signalements (`signalement.js`) |
 | Gibert Kilyan | Marqueurs personnalisés par catégorie (`L.divIcon`) ; correction des filtres et des compteurs ; chargement et affichage des signalements enregistrés ; fiabilisation de l'enregistrement |
 
