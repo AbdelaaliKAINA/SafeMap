@@ -12,6 +12,7 @@
  *   8. Regroupement des signalements proches en bulles (plugin Leaflet.markercluster)
  *   9. Choix du fond de carte : plan ou satellite (L.control.layers)
  *  10. Échelle de distance en bas de la carte (L.control.scale)
+ *  11. Liste des signalements : un clic centre la carte sur le signalement
  *
  * Les nouveaux signalements sont enregistrés dans Supabase (voir signalement.js).
  * Si Supabase n'est pas disponible, ils sont gardés pendant la visite seulement.
@@ -53,6 +54,7 @@ let endroitChoisi = null;       // Emplacement sélectionné pour le prochain si
 let marqueurChoisi = null;      // Marqueur temporaire (déplaçable) de l'emplacement sélectionné
 let cerclePosition = null;      // Cercle de précision de la géolocalisation
 let minuterieNotification = null;
+const marqueursParId = new Map(); // id d'un signalement → son marqueur (sert à la liste)
 
 
 /* =========================================================================
@@ -71,7 +73,9 @@ const elements = {
   infoEndroit:   document.querySelector("#info-endroit"),
   aideCarte:     document.querySelector("#aide-carte"),
   btnEnvoyer:    document.querySelector("#btn-envoyer"),
-  notification:  document.querySelector("#notification")
+  notification:  document.querySelector("#notification"),
+  listeSignalements: document.querySelector("#liste-signalements"),
+  listeVide:     document.querySelector("#liste-vide")
 };
 
 const casesFiltres = Array.from(document.querySelectorAll(".filtres input[type='checkbox']"));
@@ -421,9 +425,13 @@ function mettreAJourCompteurs() {
       return caseFiltre.value;
     })
   );
-  elements.compteurVisibles.textContent = signalements.filter(function (signalement) {
+  const visibles = signalements.filter(function (signalement) {
     return categoriesVisibles.has(signalement.categorie);
-  }).length;
+  });
+  elements.compteurVisibles.textContent = visibles.length;
+
+  // La liste suit les mêmes filtres que la carte et les compteurs
+  afficherListe(visibles);
 }
 
 // Affiche ou masque tout le groupe de couches d'une catégorie.
@@ -509,9 +517,11 @@ function afficherSignalementEnregistre(signalement) {
     return null;
   }
   signalements.push(signalement);
-  return L.marker([signalement.lat, signalement.lng], { icon: iconesCategories[signalement.categorie] })
+  const marqueur = L.marker([signalement.lat, signalement.lng], { icon: iconesCategories[signalement.categorie] })
     .addTo(groupesCategories[signalement.categorie])
     .bindPopup(creerContenuPopup(signalement));
+  marqueursParId.set(signalement.id, marqueur); // retrouvé par la liste au clic
+  return marqueur;
 }
 
 // Récupère tous les signalements de la table « signalements » et les affiche sur la carte.
@@ -601,7 +611,73 @@ function ecouterNouveauxSignalements() {
 
 
 /* =========================================================================
- * 12. DÉMARRAGE
+ * 12. LISTE DES SIGNALEMENTS
+ * ========================================================================= */
+
+// Redessine la liste de la colonne avec les signalements visibles (catégories
+// cochées), du plus récent au plus ancien. Appelée par mettreAJourCompteurs(),
+// donc après chaque ajout, chargement, filtre ou signalement reçu en temps réel.
+function afficherListe(visibles) {
+  const plusRecentsDabord = visibles.slice().sort(function (a, b) {
+    return new Date(b.created_at) - new Date(a.created_at);
+  });
+
+  elements.listeSignalements.replaceChildren(...plusRecentsDabord.map(creerFicheListe));
+  elements.listeVide.hidden = plusRecentsDabord.length > 0;
+  elements.listeVide.textContent = signalements.length === 0
+    ? "Aucun signalement à afficher."
+    : "Aucun signalement dans les catégories cochées.";
+}
+
+// Crée une ligne de la liste. C'est un vrai <button> : il fonctionne à la souris,
+// au doigt et au clavier (Tab puis Entrée). Textes ajoutés avec textContent.
+function creerFicheListe(signalement) {
+  const infos = CATEGORIES[signalement.categorie];
+  const element = document.createElement("li");
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.className = "fiche-signalement";
+
+  const pastille = document.createElement("span");
+  pastille.className = "pastille " + signalement.categorie;   // même couleur que l'épingle
+  pastille.setAttribute("aria-hidden", "true");
+
+  const titre = document.createElement("strong");
+  titre.textContent = infos.emoji + " " + infos.nom;
+
+  const texte = document.createElement("span");
+  texte.className = "fiche-description";
+  texte.textContent = signalement.description;
+
+  // Temps relatif (« il y a 5 minutes »), actualisé chaque minute par temps-publication.js
+  bouton.append(pastille, titre, texte, creerTempsPublication(signalement.created_at));
+  bouton.addEventListener("click", function () {
+    voirSurLaCarte(signalement);
+  });
+
+  element.append(bouton);
+  return element;
+}
+
+// Centre la carte sur un signalement et ouvre sa fenêtre d'information
+function voirSurLaCarte(signalement) {
+  const marqueur = marqueursParId.get(signalement.id);
+  if (!marqueur) {
+    return;
+  }
+
+  // Sur téléphone, la carte est au-dessus de la colonne : on remonte jusqu'à elle
+  if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 850px)").matches) {
+    document.querySelector("#carte").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  carte.setView([signalement.lat, signalement.lng], Math.max(carte.getZoom(), ZOOM_DETAIL));
+  ouvrirFenetre(marqueur, signalement.categorie); // zoome dans la bulle si besoin
+}
+
+
+/* =========================================================================
+ * 13. DÉMARRAGE
  * ========================================================================= */
 
 chargerSignalements();
