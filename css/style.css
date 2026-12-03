@@ -425,6 +425,64 @@ textarea {
   font-weight: 600;
 }
 
+/* Liste des signalements récents (colonne de gauche) */
+.liste-signalements {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;       /* au-delà, la liste défile */
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.fiche-signalement {
+  display: grid;
+  grid-template-columns: 10px 1fr;   /* pastille de couleur, puis le texte */
+  column-gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: white;
+  color: var(--couleur-texte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fiche-signalement:hover,
+.fiche-signalement:focus-visible {
+  border-color: var(--couleur-principale);
+  background: var(--couleur-fond-clair);
+}
+
+.fiche-signalement .pastille {
+  grid-row: 1 / span 3;   /* la pastille occupe la hauteur des trois lignes */
+  align-self: stretch;
+  width: 6px;
+  height: auto;
+  border-radius: 3px;
+}
+
+.fiche-description {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;   /* deux lignes au maximum, puis « … » */
+  line-clamp: 2;
+  font-size: 13px;
+  color: var(--couleur-texte-secondaire);
+  overflow-wrap: anywhere;
+}
+
+.fiche-signalement .temps-publication {
+  margin-top: 4px;
+}
+
 /* 9. Notification et pied de page --------------------------------------- */
 .notification {
   position: fixed;
