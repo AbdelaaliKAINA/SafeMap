@@ -85,6 +85,13 @@
           <label><input type="checkbox" value="autre" checked> <span class="pastille autre" aria-hidden="true"></span> 📍 Autre</label>
         </fieldset>
       </section>
+
+      <!-- Liste des signalements affichés : un clic centre la carte dessus (voir app.js) -->
+      <section class="panneau" aria-labelledby="titre-liste">
+        <h2 id="titre-liste">Signalements récents</h2>
+        <p id="liste-vide" class="aide">Aucun signalement à afficher.</p>
+        <ul id="liste-signalements" class="liste-signalements"></ul>
+      </section>
     </aside>
 
     <!-- Zone de la carte : Leaflet dessine la carte dans la div #carte -->
