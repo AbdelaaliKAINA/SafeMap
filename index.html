@@ -97,6 +97,15 @@
     <!-- Zone de la carte : Leaflet dessine la carte dans la div #carte -->
     <section class="zone-carte" aria-labelledby="titre-carte">
       <h2 id="titre-carte" class="visuellement-cache">Carte interactive des signalements</h2>
+      <div class="recherche-carte" role="search" aria-label="Recherche par adresse">
+        <label class="visuellement-cache" for="recherche-adresse">Adresse ou lieu</label>
+        <div class="recherche-carte-ligne">
+          <input id="recherche-adresse" name="adresse" type="search"
+                 autocomplete="street-address" placeholder="Adresse ou lieu">
+          <button id="btn-rechercher-adresse" class="bouton principal" type="button">Rechercher</button>
+        </div>
+        <p id="etat-recherche-adresse" class="etat-recherche-adresse" role="status" aria-live="polite"></p>
+      </div>
       <div id="carte" role="region" aria-label="Carte des signalements de Saguenay" tabindex="0"></div>
       <!-- Bulle d'aide : masquée dès qu'un emplacement est choisi (voir choisirEndroit dans app.js) -->
       <div id="aide-carte" class="aide-carte">Cliquez sur la carte pour sélectionner un emplacement</div>
