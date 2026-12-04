@@ -38,6 +38,26 @@
 .securite  { --couleur-categorie: var(--couleur-securite); }
 .autre     { --couleur-categorie: var(--couleur-autre); }
 
+/* Icônes SVG (voir js/icones.js) : elles prennent la couleur du texte */
+.icone {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Planche de symboles ajoutée par icones.js : invisible, ne prend aucune place */
+.planche-icones {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 /* 2. Base ----------------------------------------------------------------- */
 * {
   box-sizing: border-box;
