@@ -326,48 +326,6 @@ textarea {
   z-index: 0; /* garde la carte sous la notification */
 }
 
-.recherche-carte {
-  position: absolute;
-  z-index: 1000;
-  top: 12px;
-  left: 60px;
-  width: calc(100% - 150px);
-  max-width: 560px;
-  padding: 8px;
-  border: 1px solid var(--couleur-bordure);
-  border-radius: var(--rayon);
-  background: white;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
-}
-
-.recherche-carte-ligne {
-  display: flex;
-  gap: 8px;
-}
-
-.recherche-carte input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #cbd9d9;
-  border-radius: var(--rayon);
-}
-
-.recherche-carte .bouton {
-  white-space: nowrap;
-}
-
-.etat-recherche-adresse {
-  margin: 6px 4px 2px;
-  color: var(--couleur-texte-secondaire);
-  font-size: 13px;
-}
-
-.etat-recherche-adresse:empty {
-  display: none;
-}
-
 .aide-carte {
   position: absolute;
   z-index: 500;
@@ -615,13 +573,6 @@ a:focus-visible {
     order: 1;
     height: 52vh;
     min-height: 360px;
-  }
-
-  .recherche-carte {
-    top: 58px;
-    right: 12px;
-    left: 12px;
-    width: auto;
   }
 
   .colonne {
