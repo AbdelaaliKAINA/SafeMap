@@ -29,7 +29,7 @@
     </div>
     <div class="actions-haut">
       <span id="mode" class="mode" role="status" aria-live="polite">Mode local</span>
-      <button id="btn-position" class="bouton contour" type="button">◎ Ma position</button>
+      <button id="btn-position" class="bouton contour" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-position"></use></svg>Ma position</button>
       <!-- Ouvre la vue 3D (vue3d.html, faite avec MapLibre GL JS) -->
       <a class="bouton contour" href="vue3d.html">Vue 3D</a>
     </div>
@@ -65,7 +65,7 @@
                   placeholder="Décrivez le problème (5 à 500 caractères)"></textarea>
           <p id="compte-caracteres" class="compte-caracteres"><span id="nb-caracteres">0</span> / 500</p>
 
-          <p id="info-endroit" class="aide" aria-live="polite">Activez d'abord votre position avec « ◎ Ma position » pour choisir un emplacement.</p>
+          <p id="info-endroit" class="aide" aria-live="polite">Activez d'abord votre position avec « Ma position » pour choisir un emplacement.</p>
           <p id="aide-description" class="visuellement-cache">Entre 5 et 500 caractères.</p>
 
           <div class="actions-formulaire">
@@ -107,7 +107,7 @@
       <div id="carte" role="region" aria-label="Carte des signalements de Saguenay" tabindex="0"></div>
       <!-- Bulle d'aide : son texte dépend de la position (voir afficherAideEmplacement dans app.js),
            elle est masquée dès qu'un emplacement est choisi (voir choisirEndroit) -->
-      <div id="aide-carte" class="aide-carte">Activez « ◎ Ma position » pour pouvoir signaler un problème</div>
+      <div id="aide-carte" class="aide-carte">Activez « Ma position » pour pouvoir signaler un problème</div>
     </section>
   </main>
 

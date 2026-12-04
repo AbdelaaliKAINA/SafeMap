@@ -254,7 +254,7 @@ function supabaseDisponible() {
 // Retourne un message d'erreur, ou null si l'emplacement est accepté.
 function verifierEmplacement(latlng) {
   if (positionUtilisateur === null) {
-    return "Activez d'abord votre position avec le bouton « ◎ Ma position ».";
+    return "Activez d'abord votre position avec le bouton « Ma position ».";
   }
   // Distance réelle en mètres, calculée par Leaflet sur la sphère terrestre
   const distance = carte.distance(positionUtilisateur, latlng);
@@ -269,8 +269,8 @@ function verifierEmplacement(latlng) {
 function afficherAideEmplacement() {
   if (positionUtilisateur === null) {
     elements.infoEndroit.textContent =
-      "Activez d'abord votre position avec « ◎ Ma position » pour choisir un emplacement.";
-    elements.aideCarte.textContent = "Activez « ◎ Ma position » pour pouvoir signaler un problème";
+      "Activez d'abord votre position avec « Ma position » pour choisir un emplacement.";
+    elements.aideCarte.textContent = "Activez « Ma position » pour pouvoir signaler un problème";
   } else {
     elements.infoEndroit.textContent = "Aucun emplacement sélectionné. Cliquez sur la carte, à " +
       formaterDistance(DISTANCE_MAX) + " au maximum de votre position.";
@@ -447,7 +447,7 @@ function reinitialiserFormulaire() {
 // Vérifie les champs et retourne un message d'erreur (ou null si tout est correct)
 function validerFormulaire(categorie, description) {
   if (positionUtilisateur === null) {
-    return "Activez d'abord votre position avec le bouton « ◎ Ma position ».";
+    return "Activez d'abord votre position avec le bouton « Ma position ».";
   }
   if (endroitChoisi === null) {
     return "Choisissez d'abord un emplacement sur la carte.";

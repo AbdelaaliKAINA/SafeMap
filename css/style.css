@@ -256,6 +256,12 @@ textarea {
   font-weight: 700;
 }
 
+/* Icône placée avant le texte d'un bouton (ex. « Ma position ») */
+.bouton .icone {
+  margin-right: 6px;
+  vertical-align: -4px;
+}
+
 .bouton:disabled {
   opacity: 0.6;
   cursor: wait;

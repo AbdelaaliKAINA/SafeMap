@@ -65,7 +65,7 @@ La base est déjà créée et le site y est connecté (`js/spclient.js`). Pour r
 
 Pour qu'un signalement vienne de quelqu'un qui se trouve réellement dans le quartier, on ne peut poser un point qu'**autour de sa propre position** :
 
-- Tant que « ◎ Ma position » n'a pas été activée (ou si l'accès à la position est refusé), un clic sur la carte ne pose aucun marqueur : un message demande d'activer la position.
+- Tant que « Ma position » n'a pas été activée (ou si l'accès à la position est refusé), un clic sur la carte ne pose aucun marqueur : un message demande d'activer la position.
 - Une fois la position trouvée, un cercle en pointillés de **2 km** de rayon (`DISTANCE_MAX` dans `app.js`) montre la zone autorisée. Un clic en dehors est refusé, et un marqueur déposé en dehors revient à son dernier emplacement valide.
 - La distance est calculée par `carte.distance()` (en mètres, sur la sphère terrestre) dans la fonction `verifierEmplacement()`, appelée au clic, au déplacement du marqueur et une dernière fois à l'envoi du formulaire.
 - Si la personne retire l'autorisation de localisation pendant la visite, l'API `navigator.permissions` le détecte : la position, la zone et l'emplacement choisi sont effacés.
