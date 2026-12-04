@@ -215,7 +215,8 @@ function creerElementMarqueur(signalement) {
   epingle.setAttribute("aria-hidden", "true");
   const symbole = document.createElement("span");
   symbole.className = "marqueur-symbole";
-  symbole.textContent = infos.emoji;
+  // innerHTML sans risque ici : iconeSvg() renvoie un texte constant, jamais une saisie
+  symbole.innerHTML = iconeSvg(signalement.categorie);
   epingle.append(symbole);
   element.append(epingle);
   return element;
