@@ -115,7 +115,7 @@ function creerIcone(categorie) {
     className: "marqueur " + categorie,
     html:
       '<span class="marqueur-epingle" aria-hidden="true">' +
-        '<span class="marqueur-symbole">' + infos.emoji + "</span>" +
+        '<span class="marqueur-symbole">' + iconeSvg(categorie) + "</span>" +
       "</span>" +
       '<span class="visuellement-cache">Signalement ' + infos.nom + "</span>",
     iconSize: [34, 34],    // taille de la tête de l'épingle, en pixels

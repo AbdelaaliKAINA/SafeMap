@@ -403,9 +403,15 @@ textarea {
 }
 
 .marqueur-symbole {
-  font-size: 16px;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  color: var(--couleur-sur-categorie);
   transform: rotate(45deg); /* remet le symbole à l'endroit */
+}
+
+.marqueur-symbole .icone {
+  width: 16px;
+  height: 16px;
 }
 
 /* Bulles de regroupement (plugin Leaflet.markercluster, voir creerGroupe dans app.js).
