@@ -113,7 +113,11 @@ a {
   border-radius: 13px;
   background: var(--couleur-principale);
   color: white;
-  font-size: 32px;
+}
+
+.logo .icone {
+  width: 26px;
+  height: 26px;
 }
 
 .marque strong {
@@ -650,7 +654,6 @@ a:focus-visible {
   .logo {
     width: 40px;
     height: 40px;
-    font-size: 28px;
   }
 
   .marque strong {
