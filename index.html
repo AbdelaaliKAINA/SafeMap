@@ -38,7 +38,7 @@
     <aside class="colonne">
       <section class="panneau intro" aria-labelledby="titre-intro">
         <h1 id="titre-intro">Signalements citoyens</h1>
-        <p>Repérez les problèmes de votre quartier et partagez vos observations. Cliquez sur la carte ou utilisez « Ma position » pour choisir un lieu.</p>
+        <p>Repérez les problèmes de votre quartier et partagez vos observations. Activez d'abord « Ma position », puis cliquez sur la carte pour choisir un lieu à 2 km au maximum de vous.</p>
         <div class="compteurs">
           <div><strong id="compteur-total">0</strong><small>Signalements</small></div>
           <div><strong id="compteur-visibles">0</strong><small>Affichés</small></div>
@@ -63,7 +63,7 @@
                   placeholder="Décrivez le problème (5 à 500 caractères)"></textarea>
           <p id="compte-caracteres" class="compte-caracteres"><span id="nb-caracteres">0</span> / 500</p>
 
-          <p id="info-endroit" class="aide" aria-live="polite">Aucun emplacement sélectionné. Cliquez sur la carte.</p>
+          <p id="info-endroit" class="aide" aria-live="polite">Activez d'abord votre position avec « ◎ Ma position » pour choisir un emplacement.</p>
           <p id="aide-description" class="visuellement-cache">Entre 5 et 500 caractères.</p>
 
           <div class="actions-formulaire">
@@ -107,8 +107,9 @@
         <p id="etat-recherche-adresse" class="etat-recherche-adresse" role="status" aria-live="polite"></p>
       </div>
       <div id="carte" role="region" aria-label="Carte des signalements de Saguenay" tabindex="0"></div>
-      <!-- Bulle d'aide : masquée dès qu'un emplacement est choisi (voir choisirEndroit dans app.js) -->
-      <div id="aide-carte" class="aide-carte">Cliquez sur la carte pour sélectionner un emplacement</div>
+      <!-- Bulle d'aide : son texte dépend de la position (voir afficherAideEmplacement dans app.js),
+           elle est masquée dès qu'un emplacement est choisi (voir choisirEndroit) -->
+      <div id="aide-carte" class="aide-carte">Activez « ◎ Ma position » pour pouvoir signaler un problème</div>
     </section>
   </main>
 

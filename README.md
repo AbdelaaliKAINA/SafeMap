@@ -12,8 +12,8 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Fonction | Détails | Notions Leaflet / Web |
 |---|---|---|
 | Carte | Centrée sur l'UQAC, déplacement et zoom | `L.map`, `L.tileLayer` |
-| Choix de l'emplacement | Clic sur la carte, marqueur déplaçable, bulle d'aide | `carte.on("click")`, `draggable`, `dragend` |
-| « Ma position » | Géolocalisation, cercle de précision, gestion du refus | `carte.locate()`, `locationfound`, `locationerror`, `L.circle` |
+| Choix de l'emplacement | Clic sur la carte, marqueur déplaçable, bulle d'aide ; possible seulement une fois la position activée, et à 2 km au maximum de celle-ci | `carte.on("click")`, `draggable`, `dragend`, `carte.distance()` |
+| « Ma position » | Géolocalisation, cercle de précision, zone autorisée de 2 km en pointillés, gestion du refus et du retrait de l'autorisation | `carte.locate()`, `locationfound`, `locationerror`, `L.circle`, `navigator.permissions` |
 | Formulaire de signalement | Catégorie, description (5 à 500 caractères), validation, fenêtre d'information | `<form>`, `preventDefault()`, `bindPopup`, `textContent` |
 | Marqueurs colorés | Une épingle de couleur et un symbole par catégorie | `L.divIcon`, `iconAnchor`, `popupAnchor` |
 | Filtres et compteurs | Afficher ou masquer une catégorie, « Tout afficher », total et signalements affichés | un `L.layerGroup` par catégorie, `addTo` / `removeLayer` |
@@ -60,6 +60,15 @@ La base est déjà créée et le site y est connecté (`js/spclient.js`). Pour r
 - Les contraintes `CHECK` de la table valident les données côté serveur, même si quelqu'un contourne le formulaire.
 - Les données reçues de Supabase sont revérifiées par `estSignalementValide()` avant d'être affichées.
 - Les textes saisis sont insérés avec `textContent` (jamais `innerHTML`) : impossible d'injecter du code dans la page.
+
+## Comment fonctionne la limite de 2 km
+
+Pour qu'un signalement vienne de quelqu'un qui se trouve réellement dans le quartier, on ne peut poser un point qu'**autour de sa propre position** :
+
+- Tant que « ◎ Ma position » n'a pas été activée (ou si l'accès à la position est refusé), un clic sur la carte ne pose aucun marqueur : un message demande d'activer la position.
+- Une fois la position trouvée, un cercle en pointillés de **2 km** de rayon (`DISTANCE_MAX` dans `app.js`) montre la zone autorisée. Un clic en dehors est refusé, et un marqueur déposé en dehors revient à son dernier emplacement valide.
+- La distance est calculée par `carte.distance()` (en mètres, sur la sphère terrestre) dans la fonction `verifierEmplacement()`, appelée au clic, au déplacement du marqueur et une dernière fois à l'envoi du formulaire.
+- Si la personne retire l'autorisation de localisation pendant la visite, l'API `navigator.permissions` le détecte : la position, la zone et l'emplacement choisi sont effacés.
 
 ## Comment fonctionnent les filtres
 
@@ -137,6 +146,7 @@ L'historique complet est visible dans les commits et les *pull requests* du dép
 
 - Pas de comptes utilisateurs : la modification et la suppression d'un signalement se font par l'équipe dans le tableau de bord Supabase.
 - Supabase renvoie au plus 1000 signalements par requête.
+- La limite de 2 km est vérifiée dans le navigateur seulement : la base ne connaît pas la position de la personne. Sa fiabilité dépend aussi de la précision de la géolocalisation (souvent moins bonne sur ordinateur que sur téléphone).
 - Pas encore de recherche d'adresse (amélioration possible : plugin Leaflet *Control.Geocoder*).
 
 ## Crédits

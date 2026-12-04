@@ -3,7 +3,8 @@
  * ---------------------------------------------
  * Fonctionnalités de cette version :
  *   1. Carte Leaflet avec les tuiles OpenStreetMap
- *   2. Choix d'un emplacement par clic sur la carte (marqueur déplaçable)
+ *   2. Choix d'un emplacement par clic sur la carte (marqueur déplaçable),
+ *      seulement si la position est activée et à 2 km au maximum de celle-ci
  *   3. « Ma position » : géolocalisation avec carte.locate() et gestion du refus
  *   4. Formulaire de signalement (catégorie, description, emplacement)
  *   5. Marqueurs colorés : une épingle et un symbole par catégorie (L.divIcon)
@@ -44,6 +45,9 @@ const DESCRIPTION_MAX = 500;
 // Durée d'affichage des notifications (millisecondes)
 const DUREE_NOTIFICATION = 5000;
 
+// Distance maximale (en mètres) entre la position détectée et l'emplacement d'un signalement
+const DISTANCE_MAX = 2000;
+
 
 /* =========================================================================
  * 2. ÉTAT DE L'APPLICATION
@@ -53,6 +57,8 @@ const signalements = [];        // Signalements publiés pendant la visite { id,
 let endroitChoisi = null;       // Emplacement sélectionné pour le prochain signalement (L.LatLng)
 let marqueurChoisi = null;      // Marqueur temporaire (déplaçable) de l'emplacement sélectionné
 let cerclePosition = null;      // Cercle de précision de la géolocalisation
+let positionUtilisateur = null; // Position détectée par « Ma position » (L.LatLng), null tant qu'elle n'est pas activée
+let zoneAutorisee = null;       // Cercle de 2 km autour de la position : zone où l'on peut signaler
 let minuterieNotification = null;
 const marqueursParId = new Map(); // id d'un signalement → son marqueur (sert à la liste)
 
@@ -213,6 +219,15 @@ function formaterCoordonnees(lat, lng) {
   return lat.toFixed(5) + ", " + lng.toFixed(5);
 }
 
+// Formate une distance en mètres : « 850 m », « 2 km », « 3,4 km »
+const formateurKilometres = new Intl.NumberFormat("fr", { maximumFractionDigits: 1 });
+function formaterDistance(metres) {
+  if (metres < 1000) {
+    return Math.round(metres) + " m";
+  }
+  return formateurKilometres.format(metres / 1000) + " km";
+}
+
 // Génère un identifiant unique (crypto.randomUUID n'existe qu'en HTTPS ou localhost)
 function genererId() {
   if (window.crypto && typeof crypto.randomUUID === "function") {
@@ -232,7 +247,38 @@ function supabaseDisponible() {
  * 6. CHOIX DE L'EMPLACEMENT (clic sur la carte)
  * ========================================================================= */
 
-// Sélectionne un emplacement pour le signalement.
+// Vérifie qu'un emplacement peut recevoir un signalement : la position de la
+// personne doit être activée (« Ma position »), et l'emplacement doit se trouver
+// à DISTANCE_MAX mètres au plus de cette position.
+// Retourne un message d'erreur, ou null si l'emplacement est accepté.
+function verifierEmplacement(latlng) {
+  if (positionUtilisateur === null) {
+    return "Activez d'abord votre position avec le bouton « ◎ Ma position ».";
+  }
+  // Distance réelle en mètres, calculée par Leaflet sur la sphère terrestre
+  const distance = carte.distance(positionUtilisateur, latlng);
+  if (distance > DISTANCE_MAX) {
+    return "Trop loin : cet emplacement est à " + formaterDistance(distance) +
+      " de votre position (" + formaterDistance(DISTANCE_MAX) + " au maximum).";
+  }
+  return null;
+}
+
+// Textes d'aide quand aucun emplacement n'est choisi : ils dépendent de la position
+function afficherAideEmplacement() {
+  if (positionUtilisateur === null) {
+    elements.infoEndroit.textContent =
+      "Activez d'abord votre position avec « ◎ Ma position » pour choisir un emplacement.";
+    elements.aideCarte.textContent = "Activez « ◎ Ma position » pour pouvoir signaler un problème";
+  } else {
+    elements.infoEndroit.textContent = "Aucun emplacement sélectionné. Cliquez sur la carte, à " +
+      formaterDistance(DISTANCE_MAX) + " au maximum de votre position.";
+    elements.aideCarte.textContent =
+      "Cliquez sur la carte, à " + formaterDistance(DISTANCE_MAX) + " au maximum de votre position";
+  }
+}
+
+// Sélectionne un emplacement pour le signalement (déjà vérifié par verifierEmplacement).
 // Appelée par le clic sur la carte, par « Ma position » et par le déplacement du marqueur.
 function choisirEndroit(latlng) {
   endroitChoisi = latlng;
@@ -241,20 +287,46 @@ function choisirEndroit(latlng) {
     // Marqueur déplaçable : on peut ajuster l'emplacement en le faisant glisser
     marqueurChoisi = L.marker(latlng, { draggable: true, alt: "Emplacement choisi" }).addTo(carte);
     marqueurChoisi.on("dragend", function () {
-      choisirEndroit(marqueurChoisi.getLatLng());
+      const nouvelEndroit = marqueurChoisi.getLatLng();
+      const erreur = verifierEmplacement(nouvelEndroit);
+      if (erreur !== null) {
+        // Déposé trop loin : le marqueur revient au dernier emplacement accepté
+        marqueurChoisi.setLatLng(endroitChoisi);
+        notifier(erreur);
+        return;
+      }
+      choisirEndroit(nouvelEndroit);
     });
   } else {
     marqueurChoisi.setLatLng(latlng);
   }
 
   elements.infoEndroit.textContent =
-    "Emplacement choisi : " + formaterCoordonnees(latlng.lat, latlng.lng) + " (marqueur déplaçable)";
+    "Emplacement choisi : " + formaterCoordonnees(latlng.lat, latlng.lng) +
+    ", à " + formaterDistance(carte.distance(positionUtilisateur, latlng)) +
+    " de votre position (marqueur déplaçable)";
 
   // L'emplacement est choisi : la bulle d'aide n'est plus utile
   elements.aideCarte.hidden = true;
 }
 
+// Retire l'emplacement choisi et réaffiche les textes d'aide
+function annulerEndroit() {
+  endroitChoisi = null;
+  if (marqueurChoisi !== null) {
+    carte.removeLayer(marqueurChoisi);
+    marqueurChoisi = null;
+  }
+  afficherAideEmplacement();
+  elements.aideCarte.hidden = false; // on réaffiche la bulle d'aide pour le prochain signalement
+}
+
 carte.on("click", function (evenement) {
+  const erreur = verifierEmplacement(evenement.latlng);
+  if (erreur !== null) {
+    notifier(erreur);
+    return;
+  }
   choisirEndroit(evenement.latlng);
 });
 
@@ -274,6 +346,9 @@ carte.on("locationfound", function (evenement) {
   elements.btnPosition.disabled = false;
   carte.setView(evenement.latlng, ZOOM_DETAIL);
 
+  // La position est activée : elle sert de centre à la zone autorisée
+  positionUtilisateur = evenement.latlng;
+
   // Cercle dont le rayon correspond à la précision annoncée (en mètres)
   if (cerclePosition !== null) {
     carte.removeLayer(cerclePosition);
@@ -284,14 +359,45 @@ carte.on("locationfound", function (evenement) {
     fillOpacity: 0.08
   }).addTo(carte);
 
+  // Cercle en pointillés de 2 km : on ne peut signaler qu'à l'intérieur.
+  // interactive: false laisse passer les clics jusqu'à la carte.
+  if (zoneAutorisee !== null) {
+    carte.removeLayer(zoneAutorisee);
+  }
+  zoneAutorisee = L.circle(evenement.latlng, {
+    radius: DISTANCE_MAX,
+    color: "#087b73",
+    weight: 2,
+    dashArray: "6 8",
+    fill: false,
+    interactive: false
+  }).addTo(carte);
+
   // La position trouvée devient l'emplacement du signalement
   choisirEndroit(evenement.latlng);
-  notifier("Position trouvée. Vous pouvez déplacer le marqueur pour ajuster.");
+  notifier("Position trouvée. Vous pouvez signaler un problème à " +
+    formaterDistance(DISTANCE_MAX) + " au maximum autour de vous.");
 });
+
+// Oublie la position détectée (refus, erreur ou autorisation retirée) :
+// sans position, plus aucun emplacement ne peut être choisi.
+function oublierPosition() {
+  positionUtilisateur = null;
+  if (cerclePosition !== null) {
+    carte.removeLayer(cerclePosition);
+    cerclePosition = null;
+  }
+  if (zoneAutorisee !== null) {
+    carte.removeLayer(zoneAutorisee);
+    zoneAutorisee = null;
+  }
+  annulerEndroit();
+}
 
 // Les codes d'erreur viennent de l'API GeolocationPositionError du navigateur
 carte.on("locationerror", function (evenement) {
   elements.btnPosition.disabled = false;
+  oublierPosition();
   let message;
   if (evenement.code === 1) {
     message = "Accès à la position refusé.";
@@ -300,9 +406,25 @@ carte.on("locationerror", function (evenement) {
   } else {
     message = "Position indisponible.";
   }
-  notifier(message + " Cliquez sur la carte pour choisir l'emplacement.");
+  notifier(message + " Votre position doit être activée pour signaler un problème.");
   console.warn("Géolocalisation :", evenement.message);
 });
+
+// Si la personne retire l'autorisation de localisation pendant la visite
+// (réglages du navigateur), la position détectée n'est plus valable.
+// L'API Permissions n'existe pas dans tous les navigateurs : sans elle, on s'en passe.
+if (navigator.permissions && typeof navigator.permissions.query === "function") {
+  navigator.permissions.query({ name: "geolocation" }).then(function (autorisation) {
+    autorisation.addEventListener("change", function () {
+      if (autorisation.state !== "granted" && positionUtilisateur !== null) {
+        oublierPosition();
+        notifier("Localisation désactivée : réactivez « Ma position » pour signaler un problème.");
+      }
+    });
+  }).catch(function (erreur) {
+    console.warn("API Permissions :", erreur);
+  });
+}
 
 
 /* =========================================================================
@@ -318,20 +440,21 @@ elements.description.addEventListener("input", function () {
 function reinitialiserFormulaire() {
   elements.formulaire.reset();
   elements.nbCaracteres.textContent = "0";
-
-  endroitChoisi = null;
-  if (marqueurChoisi !== null) {
-    carte.removeLayer(marqueurChoisi);
-    marqueurChoisi = null;
-  }
-  elements.infoEndroit.textContent = "Aucun emplacement sélectionné. Cliquez sur la carte.";
-  elements.aideCarte.hidden = false; // on réaffiche la bulle d'aide pour le prochain signalement
+  annulerEndroit();
 }
 
 // Vérifie les champs et retourne un message d'erreur (ou null si tout est correct)
 function validerFormulaire(categorie, description) {
+  if (positionUtilisateur === null) {
+    return "Activez d'abord votre position avec le bouton « ◎ Ma position ».";
+  }
   if (endroitChoisi === null) {
     return "Choisissez d'abord un emplacement sur la carte.";
+  }
+  // Dernière vérification avant l'envoi : l'emplacement doit rester dans la zone de 2 km
+  const erreurEmplacement = verifierEmplacement(endroitChoisi);
+  if (erreurEmplacement !== null) {
+    return erreurEmplacement;
   }
   if (!Object.hasOwn(CATEGORIES, categorie)) {
     elements.categorie.focus();
