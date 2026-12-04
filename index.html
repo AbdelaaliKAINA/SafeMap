@@ -79,10 +79,15 @@
         </div>
         <fieldset class="filtres">
           <legend class="visuellement-cache">Catégories visibles sur la carte</legend>
-          <label><input type="checkbox" value="voirie" checked> <span class="pastille voirie" aria-hidden="true"></span> 🚧 Voirie</label>
-          <label><input type="checkbox" value="eclairage" checked> <span class="pastille eclairage" aria-hidden="true"></span> 💡 Éclairage</label>
-          <label><input type="checkbox" value="securite" checked> <span class="pastille securite" aria-hidden="true"></span> 🛡️ Sécurité</label>
-          <label><input type="checkbox" value="autre" checked> <span class="pastille autre" aria-hidden="true"></span> 📍 Autre</label>
+          <!-- Badge de couleur + icône SVG de la catégorie (icônes définies dans js/icones.js) -->
+          <label><input type="checkbox" value="voirie" checked>
+            <span class="badge-categorie voirie" aria-hidden="true"><svg class="icone"><use href="#ic-voirie"></use></svg></span> Voirie</label>
+          <label><input type="checkbox" value="eclairage" checked>
+            <span class="badge-categorie eclairage" aria-hidden="true"><svg class="icone"><use href="#ic-eclairage"></use></svg></span> Éclairage</label>
+          <label><input type="checkbox" value="securite" checked>
+            <span class="badge-categorie securite" aria-hidden="true"><svg class="icone"><use href="#ic-securite"></use></svg></span> Sécurité</label>
+          <label><input type="checkbox" value="autre" checked>
+            <span class="badge-categorie autre" aria-hidden="true"><svg class="icone"><use href="#ic-autre"></use></svg></span> Autre</label>
         </fieldset>
       </section>
 

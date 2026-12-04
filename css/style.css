@@ -33,10 +33,12 @@
   background: var(--couleur-fond);
 }
 
-.voirie    { --couleur-categorie: var(--couleur-voirie); }
-.eclairage { --couleur-categorie: var(--couleur-eclairage); }
-.securite  { --couleur-categorie: var(--couleur-securite); }
-.autre     { --couleur-categorie: var(--couleur-autre); }
+/* --couleur-sur-categorie : couleur des icônes posées sur la couleur de la catégorie
+   (blanc, sauf sur le jaune de l'éclairage où le blanc serait illisible) */
+.voirie    { --couleur-categorie: var(--couleur-voirie);    --couleur-sur-categorie: white; }
+.eclairage { --couleur-categorie: var(--couleur-eclairage); --couleur-sur-categorie: var(--couleur-texte); }
+.securite  { --couleur-categorie: var(--couleur-securite);  --couleur-sur-categorie: white; }
+.autre     { --couleur-categorie: var(--couleur-autre);     --couleur-sur-categorie: white; }
 
 /* Icônes SVG (voir js/icones.js) : elles prennent la couleur du texte */
 .icone {
@@ -323,6 +325,28 @@ textarea {
   width: 18px;
   height: 18px;
   accent-color: var(--couleur-principale);
+}
+
+/* Badge de couleur de la catégorie, avec son icône (même code couleur que les épingles) */
+.badge-categorie {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--couleur-categorie);
+  color: var(--couleur-sur-categorie);
+}
+
+.badge-categorie .icone {
+  width: 16px;
+  height: 16px;
+}
+
+/* Catégorie masquée : le badge s'efface pour montrer qu'elle n'est plus sur la carte */
+.filtres input:not(:checked) ~ .badge-categorie {
+  opacity: 0.35;
 }
 
 .pastille {
