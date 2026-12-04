@@ -37,11 +37,12 @@ const CENTRE_3D = [-71.0527, 48.4204]; // campus de l'UQAC, Chicoutimi
 const STYLE_3D = "https://tiles.openfreemap.org/styles/liberty";
 
 // Mêmes catégories que la carte 2D (js/app.js)
+// (la clé est aussi le nom de l'icône SVG, voir js/icones.js)
 const CATEGORIES = {
-  voirie:    { nom: "Voirie",    emoji: "🚧" },
-  eclairage: { nom: "Éclairage", emoji: "💡" },
-  securite:  { nom: "Sécurité",  emoji: "🛡️" },
-  autre:     { nom: "Autre",     emoji: "📍" }
+  voirie:    { nom: "Voirie" },
+  eclairage: { nom: "Éclairage" },
+  securite:  { nom: "Sécurité" },
+  autre:     { nom: "Autre" }
 };
 
 const DESCRIPTION_MIN = 5;
@@ -192,7 +193,7 @@ function creerContenuPopup(signalement) {
   const infos = CATEGORIES[signalement.categorie];
   const contenu = document.createElement("div");
   const titre = document.createElement("strong");
-  titre.textContent = infos.emoji + " " + infos.nom;
+  titre.textContent = infos.nom;
   const texte = document.createElement("p");
   texte.textContent = signalement.description;
   // Le temps relatif est actualisé par le script partagé temps-publication.js.

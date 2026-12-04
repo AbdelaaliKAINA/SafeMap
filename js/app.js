@@ -32,11 +32,12 @@ const ZOOM_DEPART = 14;
 const ZOOM_DETAIL = 16;
 
 // Catégories : la clé correspond à la valeur du <select>
+// et au nom de l'icône SVG (voir js/icones.js)
 const CATEGORIES = {
-  voirie:    { nom: "Voirie",    emoji: "🚧" },
-  eclairage: { nom: "Éclairage", emoji: "💡" },
-  securite:  { nom: "Sécurité",  emoji: "🛡️" },
-  autre:     { nom: "Autre",     emoji: "📍" }
+  voirie:    { nom: "Voirie" },
+  eclairage: { nom: "Éclairage" },
+  securite:  { nom: "Sécurité" },
+  autre:     { nom: "Autre" }
 };
 
 const DESCRIPTION_MIN = 5;
@@ -473,7 +474,7 @@ function creerContenuPopup(signalement) {
   const categorie = CATEGORIES[signalement.categorie];
   const contenu = document.createElement("div");
   const titre = document.createElement("strong");
-  titre.textContent = categorie.emoji + " " + categorie.nom;
+  titre.textContent = categorie.nom;
   const texte = document.createElement("p");
   texte.textContent = signalement.description;
   // Le temps relatif est actualisé par le script partagé temps-publication.js.
@@ -766,7 +767,7 @@ function creerFicheListe(signalement) {
   pastille.setAttribute("aria-hidden", "true");
 
   const titre = document.createElement("strong");
-  titre.textContent = infos.emoji + " " + infos.nom;
+  titre.textContent = infos.nom;
 
   const texte = document.createElement("span");
   texte.className = "fiche-description";
