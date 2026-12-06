@@ -80,6 +80,13 @@ function notifier(message) {
   }, DUREE_NOTIFICATION);
 }
 
+// Affiche l'état de la connexion dans la barre du haut, comme sur la carte 2D.
+// etat (local, chargement, partage ou secours) donne la couleur du point (voir .mode dans style.css)
+function afficherMode(texte, etat) {
+  elements.mode.textContent = texte;
+  elements.mode.dataset.etat = etat;
+}
+
 // Même vérification que la carte 2D : on n'affiche que des signalements valides
 function estSignalementValide(signalement) {
   if (signalement === null || typeof signalement !== "object") {
@@ -117,7 +124,7 @@ function afficherErreur3D(message) {
   texte.className = "erreur-3d";
   texte.textContent = message;
   elements.conteneur.replaceChildren(texte);
-  elements.mode.textContent = "3D indisponible";
+  afficherMode("3D indisponible", "secours");
 }
 
 
@@ -258,7 +265,7 @@ function ajouterMarqueur(signalement) {
 
 async function chargerSignalements() {
   if (!window.supabaseClient) {
-    elements.mode.textContent = "Mode local";
+    afficherMode("Mode local", "local");
     notifier("Supabase indisponible : aucun signalement à afficher.");
     return;
   }
@@ -275,11 +282,11 @@ async function chargerSignalements() {
 
     const valides = data.filter(estSignalementValide);
     valides.forEach(ajouterMarqueur);
-    elements.mode.textContent = "Mode partagé · Supabase";
+    afficherMode("Mode partagé · Supabase", "partage");
     notifier(valides.length + " signalement(s) affiché(s) en 3D.");
     ecouterNouveauxSignalements();
   } catch (erreur) {
-    elements.mode.textContent = "Mode local (secours)";
+    afficherMode("Mode local (secours)", "secours");
     notifier("Impossible de charger les signalements.");
     console.error("Supabase :", erreur);
   }

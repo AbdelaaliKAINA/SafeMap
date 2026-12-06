@@ -32,7 +32,7 @@
       </div>
     </div>
     <div class="actions-haut">
-      <span id="mode" class="mode" role="status" aria-live="polite">Mode local</span>
+      <span id="mode" class="mode" data-etat="local" role="status" aria-live="polite">Mode local</span>
       <button id="btn-position" class="bouton contour" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-position"></use></svg>Ma position</button>
       <!-- Le lien « Vue 3D » est dans la boîte du fond de carte (voir app.js, section 4) -->
     </div>
@@ -43,7 +43,7 @@
     <aside class="colonne">
       <section class="panneau intro" aria-labelledby="titre-intro">
         <h1 id="titre-intro">Signalements citoyens</h1>
-        <p>Repérez les problèmes de votre quartier et partagez vos observations. Activez d'abord « Ma position », cliquez sur la carte pour choisir un lieu à 20 km au maximum de vous, puis sur « Faire un signalement ».</p>
+        <p>Activez « Ma position », choisissez un lieu sur la carte (20 km au maximum), puis « Faire un signalement ».</p>
         <div class="compteurs">
           <div><strong id="compteur-total">0</strong><small>Signalements</small></div>
           <div><strong id="compteur-visibles">0</strong><small>Affichés</small></div>
@@ -70,7 +70,7 @@
       </section>
 
       <!-- Liste des signalements affichés : un clic centre la carte dessus (voir app.js) -->
-      <section class="panneau" aria-labelledby="titre-liste">
+      <section class="panneau panneau-liste" aria-labelledby="titre-liste">
         <h2 id="titre-liste">Signalements récents</h2>
         <p id="liste-vide" class="aide">Aucun signalement à afficher.</p>
         <ul id="liste-signalements" class="liste-signalements"></ul>

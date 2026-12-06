@@ -12,7 +12,7 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Fonction | Détails | Notions Leaflet / Web |
 |---|---|---|
 | Carte | Centrée sur l'UQAC, déplacement et zoom | `L.map`, `L.tileLayer` |
-| Choix de l'emplacement | Clic sur la carte, marqueur déplaçable, bulle d'aide ; possible seulement une fois la position activée, et à 20 km au maximum de celle-ci | `carte.on("click")`, `draggable`, `dragend`, `carte.distance()` |
+| Choix de l'emplacement | Clic sur la carte, épingle verte « + » déplaçable, bulle d'aide ; possible seulement une fois la position activée, et à 20 km au maximum de celle-ci | `carte.on("click")`, `L.divIcon`, `draggable`, `dragend`, `zIndexOffset`, `carte.distance()` |
 | « Ma position » | Géolocalisation, cercle de précision, zone autorisée de 20 km en pointillés, gestion du refus et du retrait de l'autorisation | `carte.locate()`, `locationfound`, `locationerror`, `L.circle`, `navigator.permissions` |
 | Formulaire de signalement | Le bouton « Faire un signalement » de la bulle du point ouvre une fenêtre : catégorie, description (5 à 500 caractères), validation, erreurs affichées dans la fenêtre | `<dialog>`, `showModal()`, `<form>`, `preventDefault()`, `bindPopup`, `textContent` |
 | Marqueurs colorés | Une épingle de couleur et un symbole par catégorie | `L.divIcon`, `iconAnchor`, `popupAnchor` |
@@ -36,13 +36,13 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 
 > Ne pas ouvrir `index.html` directement (`file://`) : les tuiles OpenStreetMap peuvent être refusées, et la géolocalisation exige HTTPS ou `localhost`.
 
-L'indicateur en haut à droite montre l'état de la connexion :
+L'indicateur en haut à droite montre l'état de la connexion, avec un point de couleur (fonction `afficherMode()`) :
 
-| Indicateur | Signification |
-|---|---|
-| Mode partagé · Supabase | Les signalements sont chargés, enregistrés et reçus en temps réel |
-| Mode local (secours) | Supabase ne répond pas : la carte fonctionne, mais les signalements ne sont pas enregistrés |
-| Mode local | La bibliothèque Supabase n'a pas pu être chargée (pas d'Internet, bloqueur…) |
+| Indicateur | Point | Signification |
+|---|---|---|
+| Mode partagé · Supabase | vert | Les signalements sont chargés, enregistrés et reçus en temps réel |
+| Mode local (secours) | orange | Supabase ne répond pas : la carte fonctionne, mais les signalements ne sont pas enregistrés |
+| Mode local | gris | La bibliothèque Supabase n'a pas pu être chargée (pas d'Internet, bloqueur…) |
 
 ## Base de données (Supabase)
 

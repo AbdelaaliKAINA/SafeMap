@@ -159,6 +159,21 @@ Object.keys(CATEGORIES).forEach(function (categorie) {
   iconesCategories[categorie] = creerIcone(categorie);
 });
 
+// Icône du point choisi pour un nouveau signalement : même épingle que les
+// signalements, mais à la couleur du site et avec un « + » (classe .choisi dans style.css).
+// Elle remplace l'épingle bleue par défaut de Leaflet.
+const iconeEmplacement = L.divIcon({
+  className: "marqueur choisi",
+  html:
+    '<span class="marqueur-epingle" aria-hidden="true">' +
+      '<span class="marqueur-symbole">' + iconeSvg("nouveau") + "</span>" +
+    "</span>" +
+    '<span class="visuellement-cache">Emplacement choisi</span>',
+  iconSize: [34, 34],    // mêmes mesures que les épingles des signalements (voir creerIcone)
+  iconAnchor: [17, 41],
+  popupAnchor: [0, -38]
+});
+
 // Fonds de carte. Une couche de tuiles ({z} = zoom, {x} et {y} = position de la tuile)
 // est une série d'images assemblées par Leaflet. Chaque fournisseur exige son attribution.
 
@@ -227,6 +242,13 @@ function notifier(message) {
   minuterieNotification = setTimeout(function () {
     elements.notification.hidden = true;
   }, DUREE_NOTIFICATION);
+}
+
+// Affiche l'état de la connexion dans la barre du haut.
+// etat (local, chargement, partage ou secours) donne la couleur du point (voir .mode dans style.css)
+function afficherMode(texte, etat) {
+  elements.mode.textContent = texte;
+  elements.mode.dataset.etat = etat;
 }
 
 // Formate des coordonnées avec 5 décimales (environ 1 mètre de précision)
@@ -314,8 +336,10 @@ function choisirEndroit(latlng) {
   endroitChoisi = latlng;
 
   if (marqueurChoisi === null) {
-    // Marqueur déplaçable : on peut ajuster l'emplacement en le faisant glisser
-    marqueurChoisi = L.marker(latlng, { draggable: true, alt: "Emplacement choisi" }).addTo(carte);
+    // Marqueur déplaçable : on peut ajuster l'emplacement en le faisant glisser.
+    // zIndexOffset le garde au-dessus des épingles des signalements.
+    marqueurChoisi = L.marker(latlng, { draggable: true, icon: iconeEmplacement, zIndexOffset: 1000 })
+      .addTo(carte);
     // Sa bulle contient le bouton qui ouvre la fenêtre du formulaire
     marqueurChoisi.bindPopup(creerContenuEmplacement());
     marqueurChoisi.on("dragend", function () {
@@ -712,11 +736,11 @@ function afficherSignalementEnregistre(signalement) {
 // Récupère tous les signalements de la table « signalements » et les affiche sur la carte.
 async function chargerSignalements() {
   if (!supabaseDisponible()) {
-    elements.mode.textContent = "Mode local";
+    afficherMode("Mode local", "local");
     return;
   }
 
-  elements.mode.textContent = "Chargement…";
+  afficherMode("Chargement…", "chargement");
   try {
     // Équivaut à : SELECT … FROM signalements ORDER BY created_at
     // (Supabase renvoie au plus 1000 lignes par défaut.)
@@ -739,7 +763,7 @@ async function chargerSignalements() {
     });
     mettreAJourCompteurs();
 
-    elements.mode.textContent = "Mode partagé · Supabase";
+    afficherMode("Mode partagé · Supabase", "partage");
     ecouterNouveauxSignalements(); // à partir de maintenant, on reçoit les ajouts en direct
     const nbCharges = data.length - ignores;
     let message = nbCharges === 0
@@ -753,7 +777,7 @@ async function chargerSignalements() {
   } catch (erreur) {
     // Réseau coupé, clé refusée, table absente… : le reste du site continue de fonctionner
     console.error("Chargement Supabase impossible :", erreur);
-    elements.mode.textContent = "Mode local (secours)";
+    afficherMode("Mode local (secours)", "secours");
     notifier("Impossible de charger les signalements enregistrés.");
   }
 }

@@ -37,7 +37,13 @@ const ICONES = {
     '<circle cx="12" cy="12" r="7"/>',
   // Lucide « x » : croix, pour fermer la fenêtre du formulaire
   fermer:
-    '<path d="M18 6 6 18M6 6l12 12"/>'
+    '<path d="M18 6 6 18M6 6l12 12"/>',
+  // Lucide « arrow-left » : flèche, pour le lien « Carte 2D » de la vue 3D
+  retour:
+    '<path d="m12 19-7-7 7-7M19 12H5"/>',
+  // Lucide « plus » : point choisi pour un nouveau signalement
+  nouveau:
+    '<path d="M5 12h14M12 5v14"/>'
 };
 
 // Ajoute la planche de symboles au tout début du <body>
