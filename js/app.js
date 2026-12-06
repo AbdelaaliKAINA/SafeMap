@@ -4,7 +4,7 @@
  * Fonctionnalités de cette version :
  *   1. Carte Leaflet avec les tuiles OpenStreetMap
  *   2. Choix d'un emplacement par clic sur la carte (marqueur déplaçable),
- *      seulement si la position est activée et à 2 km au maximum de celle-ci
+ *      seulement si la position est activée et à 20 km au maximum de celle-ci
  *   3. « Ma position » : géolocalisation avec carte.locate() et gestion du refus
  *   4. Formulaire de signalement (catégorie, description, emplacement)
  *   5. Marqueurs colorés : une épingle et un symbole par catégorie (L.divIcon)
@@ -46,7 +46,7 @@ const DESCRIPTION_MAX = 500;
 const DUREE_NOTIFICATION = 5000;
 
 // Distance maximale (en mètres) entre la position détectée et l'emplacement d'un signalement
-const DISTANCE_MAX = 2000;
+const DISTANCE_MAX = 20000;
 
 
 /* =========================================================================
@@ -58,7 +58,7 @@ let endroitChoisi = null;       // Emplacement sélectionné pour le prochain si
 let marqueurChoisi = null;      // Marqueur temporaire (déplaçable) de l'emplacement sélectionné
 let cerclePosition = null;      // Cercle de précision de la géolocalisation
 let positionUtilisateur = null; // Position détectée par « Ma position » (L.LatLng), null tant qu'elle n'est pas activée
-let zoneAutorisee = null;       // Cercle de 2 km autour de la position : zone où l'on peut signaler
+let zoneAutorisee = null;       // Cercle de 20 km autour de la position : zone où l'on peut signaler
 let minuterieNotification = null;
 const marqueursParId = new Map(); // id d'un signalement → son marqueur (sert à la liste)
 
@@ -359,7 +359,7 @@ carte.on("locationfound", function (evenement) {
     fillOpacity: 0.08
   }).addTo(carte);
 
-  // Cercle en pointillés de 2 km : on ne peut signaler qu'à l'intérieur.
+  // Cercle en pointillés de 20 km : on ne peut signaler qu'à l'intérieur.
   // interactive: false laisse passer les clics jusqu'à la carte.
   if (zoneAutorisee !== null) {
     carte.removeLayer(zoneAutorisee);
@@ -451,7 +451,7 @@ function validerFormulaire(categorie, description) {
   if (endroitChoisi === null) {
     return "Choisissez d'abord un emplacement sur la carte.";
   }
-  // Dernière vérification avant l'envoi : l'emplacement doit rester dans la zone de 2 km
+  // Dernière vérification avant l'envoi : l'emplacement doit rester dans la zone de 20 km
   const erreurEmplacement = verifierEmplacement(endroitChoisi);
   if (erreurEmplacement !== null) {
     return erreurEmplacement;
