@@ -474,6 +474,24 @@ textarea {
   accent-color: var(--couleur-principale);
 }
 
+/* Lien « Vue 3D » sous Plan et Satellite (voir app.js) : même allure qu'un bouton contour.
+   Le sélecteur est précis pour passer devant la couleur des liens de Leaflet. */
+.leaflet-control-layers .lien-vue-3d {
+  display: block;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid #bdd1d1;
+  border-radius: var(--rayon);
+  color: var(--couleur-principale);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.leaflet-control-layers .lien-vue-3d:hover {
+  background: #eff7f7;
+}
+
 /* Échelle de distance (L.control.scale) : lisible sur le plan comme sur le satellite */
 .leaflet-control-scale-line {
   border: 2px solid var(--couleur-texte);
@@ -699,7 +717,7 @@ a:focus-visible {
 
 /* 12. Vue 3D (page vue3d.html, carte MapLibre GL JS) ---------------------- */
 
-/* Lien présenté comme un bouton (« Vue 3D », « ← Carte 2D ») */
+/* Lien présenté comme un bouton (« ← Carte 2D ») */
 a.bouton {
   display: inline-block;
   text-decoration: none;

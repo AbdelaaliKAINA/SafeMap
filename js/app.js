@@ -11,7 +11,7 @@
  *   6. Chargement des signalements déjà enregistrés dans Supabase
  *   7. Temps réel : les signalements des autres apparaissent sans recharger la page
  *   8. Regroupement des signalements proches en bulles (plugin Leaflet.markercluster)
- *   9. Choix du fond de carte : plan ou satellite (L.control.layers)
+ *   9. Choix du fond de carte : plan ou satellite (L.control.layers), et lien vers la vue 3D
  *  10. Échelle de distance en bas de la carte (L.control.scale)
  *  11. Liste des signalements : un clic centre la carte sur le signalement
  *
@@ -184,11 +184,21 @@ fondPlan.addTo(carte);
 const petitEcran = typeof window.matchMedia === "function" &&
   window.matchMedia("(max-width: 850px)").matches;
 
-L.control.layers(
+const controleFonds = L.control.layers(
   { "Plan": fondPlan, "Satellite": fondSatellite },
   null,                                   // pas de couches superposées : les filtres s'en chargent
   { position: "topright", collapsed: petitEcran }
 ).addTo(carte);
+
+// Lien « Vue 3D » placé dans la même boîte, sous Plan et Satellite : tous les
+// réglages d'affichage de la carte sont ainsi réunis au même endroit.
+// Leaflet ne vide que les sous-listes des fonds quand il les met à jour :
+// le lien, ajouté à la fin de la liste, n'est donc jamais effacé.
+const lienVue3D = document.createElement("a");
+lienVue3D.className = "lien-vue-3d";
+lienVue3D.href = "vue3d.html";   // page de la vue 3D, faite avec MapLibre GL JS
+lienVue3D.textContent = "Vue 3D";
+controleFonds.getContainer().querySelector(".leaflet-control-layers-list").append(lienVue3D);
 
 // Échelle de distance en bas à gauche (« 200 m », « 1 km »…).
 // Leaflet recalcule sa longueur à chaque zoom ou déplacement, car la distance

@@ -12,7 +12,7 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Fonction | Détails | Notions Leaflet / Web |
 |---|---|---|
 | Carte | Centrée sur l'UQAC, déplacement et zoom | `L.map`, `L.tileLayer` |
-| Choix de l'emplacement | Clic sur la carte, marqueur déplaçable, bulle d'aide ; possible seulement une fois la position activée, et à 25 km au maximum de celle-ci | `carte.on("click")`, `draggable`, `dragend`, `carte.distance()` |
+| Choix de l'emplacement | Clic sur la carte, marqueur déplaçable, bulle d'aide ; possible seulement une fois la position activée, et à 20 km au maximum de celle-ci | `carte.on("click")`, `draggable`, `dragend`, `carte.distance()` |
 | « Ma position » | Géolocalisation, cercle de précision, zone autorisée de 20 km en pointillés, gestion du refus et du retrait de l'autorisation | `carte.locate()`, `locationfound`, `locationerror`, `L.circle`, `navigator.permissions` |
 | Formulaire de signalement | Catégorie, description (5 à 500 caractères), validation, fenêtre d'information | `<form>`, `preventDefault()`, `bindPopup`, `textContent` |
 | Marqueurs colorés | Une épingle de couleur et un symbole par catégorie | `L.divIcon`, `iconAnchor`, `popupAnchor` |
@@ -23,8 +23,8 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Regroupement des marqueurs | Les signalements proches forment une bulle de la couleur de leur catégorie, avec leur nombre ; un clic sur la bulle zoome dessus | Plugin [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) : `L.markerClusterGroup`, `iconCreateFunction`, `zoomToShowLayer` |
 | Liste des signalements | Colonne « Signalements récents » : les signalements affichés, du plus récent au plus ancien, avec leur temps relatif ; un clic centre la carte et ouvre la fenêtre | DOM (`createElement`, `replaceChildren`), `<button>` accessible au clavier, `setView`, `zoomToShowLayer` |
 | Échelle de distance | Barre en bas à gauche qui indique la distance réelle (« 200 m », « 1 km ») et s'ajuste au zoom | `L.control.scale` (`metric`, `imperial`, `maxWidth`) |
-| Choix du fond de carte | Bouton en haut à droite pour passer du plan à la vue satellite | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom` |
-| Vue 3D | Bouton « Vue 3D » : les signalements sur une carte inclinée, avec les bâtiments en volume, le choix plan ou satellite et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
+| Choix du fond de carte | Boîte en haut à droite pour passer du plan à la vue satellite, avec le lien vers la vue 3D | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom`, `getContainer()` |
+| Vue 3D | Lien « Vue 3D » sous le choix du fond de carte : les signalements sur une carte inclinée, avec les bâtiments en volume, le choix plan ou satellite et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
 | Validation et erreurs | Données invalides ignorées, mode local de secours, formulaire conservé si l'envoi échoue | `try` / `catch` / `finally`, `async` / `await` |
 | Adaptation et accessibilité | Ordinateur et téléphone, navigation au clavier, messages lus par les lecteurs d'écran | `@media`, lien d'évitement, `aria-live` |
 
@@ -61,12 +61,12 @@ La base est déjà créée et le site y est connecté (`js/spclient.js`). Pour r
 - Les données reçues de Supabase sont revérifiées par `estSignalementValide()` avant d'être affichées.
 - Les textes saisis sont insérés avec `textContent` (jamais `innerHTML`) : impossible d'injecter du code dans la page.
 
-## Comment fonctionne la limite de 25 km
+## Comment fonctionne la limite de 20 km
 
 Pour qu'un signalement vienne de quelqu'un qui se trouve réellement dans le quartier, on ne peut poser un point qu'**autour de sa propre position** :
 
 - Tant que « Ma position » n'a pas été activée (ou si l'accès à la position est refusé), un clic sur la carte ne pose aucun marqueur : un message demande d'activer la position.
-- Une fois la position trouvée, un cercle en pointillés de **2 km** de rayon (`DISTANCE_MAX` dans `app.js`) montre la zone autorisée. Un clic en dehors est refusé, et un marqueur déposé en dehors revient à son dernier emplacement valide.
+- Une fois la position trouvée, un cercle en pointillés de **20 km** de rayon (`DISTANCE_MAX` dans `app.js`) montre la zone autorisée. Un clic en dehors est refusé, et un marqueur déposé en dehors revient à son dernier emplacement valide.
 - La distance est calculée par `carte.distance()` (en mètres, sur la sphère terrestre) dans la fonction `verifierEmplacement()`, appelée au clic, au déplacement du marqueur et une dernière fois à l'envoi du formulaire.
 - Si la personne retire l'autorisation de localisation pendant la visite, l'API `navigator.permissions` le détecte : la position, la zone et l'emplacement choisi sont effacés.
 
@@ -85,6 +85,8 @@ Chaque catégorie a son propre groupe `L.markerClusterGroup` (au lieu d'un simpl
 Le site propose deux fonds de carte, chacun étant une couche de tuiles `L.tileLayer` : **Plan** (OpenStreetMap) et **Satellite** (images aériennes Esri World Imagery). Le contrôle `L.control.layers` les présente comme des *couches de base* : un seul est affiché à la fois, au moyen de boutons radio. Les épingles, les bulles et les filtres restent au-dessus, quel que soit le fond choisi.
 
 Les images satellite n'existent que jusqu'au zoom 18 : l'option `maxNativeZoom: 18` indique à Leaflet d'agrandir ces images au zoom 19 au lieu d'afficher des cases vides. Sur téléphone, le contrôle reste replié en icône pour ne pas cacher la carte.
+
+Le lien **Vue 3D** est placé dans cette même boîte, sous Plan et Satellite : tous les réglages d'affichage de la carte sont réunis au même endroit. Il est ajouté à la liste du contrôle, récupérée avec `getContainer()`. Leaflet ne vide que les sous-listes des fonds quand il les met à jour : le lien n'est donc jamais effacé.
 
 ## Comment fonctionne la vue 3D
 
