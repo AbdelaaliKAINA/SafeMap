@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SafeMap | Signalements citoyens</title>
   <meta name="description" content="SafeMap, carte collaborative pour signaler les problèmes de son quartier.">
+  <!-- Icône de l'onglet : le logo de SafeMap -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
   <!-- Feuille de style de Leaflet (obligatoire pour afficher correctement la carte) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -19,7 +21,7 @@
 
   <header class="barre-haut">
     <div class="marque">
-      <span class="logo" aria-hidden="true">⌖</span>
+      <span class="logo" aria-hidden="true"><svg class="icone"><use href="#ic-logo"></use></svg></span>
       <div>
         <strong>SafeMap</strong>
         <small>Une carte pour améliorer notre quartier</small>
@@ -27,7 +29,7 @@
     </div>
     <div class="actions-haut">
       <span id="mode" class="mode" role="status" aria-live="polite">Mode local</span>
-      <button id="btn-position" class="bouton contour" type="button">◎ Ma position</button>
+      <button id="btn-position" class="bouton contour" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-position"></use></svg>Ma position</button>
       <!-- Ouvre la vue 3D (vue3d.html, faite avec MapLibre GL JS) -->
       <a class="bouton contour" href="vue3d.html">Vue 3D</a>
     </div>
@@ -51,10 +53,10 @@
           <label for="categorie">Catégorie</label>
           <select id="categorie" name="categorie" required>
             <option value="">Choisir une catégorie</option>
-            <option value="voirie">🚧 Voirie</option>
-            <option value="eclairage">💡 Éclairage</option>
-            <option value="securite">🛡️ Sécurité</option>
-            <option value="autre">📍 Autre</option>
+            <option value="voirie">Voirie</option>
+            <option value="eclairage">Éclairage</option>
+            <option value="securite">Sécurité</option>
+            <option value="autre">Autre</option>
           </select>
 
           <label for="description">Description</label>
@@ -63,7 +65,7 @@
                   placeholder="Décrivez le problème (5 à 500 caractères)"></textarea>
           <p id="compte-caracteres" class="compte-caracteres"><span id="nb-caracteres">0</span> / 500</p>
 
-          <p id="info-endroit" class="aide" aria-live="polite">Activez d'abord votre position avec « ◎ Ma position » pour choisir un emplacement.</p>
+          <p id="info-endroit" class="aide" aria-live="polite">Activez d'abord votre position avec « Ma position » pour choisir un emplacement.</p>
           <p id="aide-description" class="visuellement-cache">Entre 5 et 500 caractères.</p>
 
           <div class="actions-formulaire">
@@ -79,10 +81,15 @@
         </div>
         <fieldset class="filtres">
           <legend class="visuellement-cache">Catégories visibles sur la carte</legend>
-          <label><input type="checkbox" value="voirie" checked> <span class="pastille voirie" aria-hidden="true"></span> 🚧 Voirie</label>
-          <label><input type="checkbox" value="eclairage" checked> <span class="pastille eclairage" aria-hidden="true"></span> 💡 Éclairage</label>
-          <label><input type="checkbox" value="securite" checked> <span class="pastille securite" aria-hidden="true"></span> 🛡️ Sécurité</label>
-          <label><input type="checkbox" value="autre" checked> <span class="pastille autre" aria-hidden="true"></span> 📍 Autre</label>
+          <!-- Badge de couleur + icône SVG de la catégorie (icônes définies dans js/icones.js) -->
+          <label><input type="checkbox" value="voirie" checked>
+            <span class="badge-categorie voirie" aria-hidden="true"><svg class="icone"><use href="#ic-voirie"></use></svg></span> Voirie</label>
+          <label><input type="checkbox" value="eclairage" checked>
+            <span class="badge-categorie eclairage" aria-hidden="true"><svg class="icone"><use href="#ic-eclairage"></use></svg></span> Éclairage</label>
+          <label><input type="checkbox" value="securite" checked>
+            <span class="badge-categorie securite" aria-hidden="true"><svg class="icone"><use href="#ic-securite"></use></svg></span> Sécurité</label>
+          <label><input type="checkbox" value="autre" checked>
+            <span class="badge-categorie autre" aria-hidden="true"><svg class="icone"><use href="#ic-autre"></use></svg></span> Autre</label>
         </fieldset>
       </section>
 
@@ -100,7 +107,7 @@
       <div id="carte" role="region" aria-label="Carte des signalements de Saguenay" tabindex="0"></div>
       <!-- Bulle d'aide : son texte dépend de la position (voir afficherAideEmplacement dans app.js),
            elle est masquée dès qu'un emplacement est choisi (voir choisirEndroit) -->
-      <div id="aide-carte" class="aide-carte">Activez « ◎ Ma position » pour pouvoir signaler un problème</div>
+      <div id="aide-carte" class="aide-carte">Activez « Ma position » pour pouvoir signaler un problème</div>
     </section>
   </main>
 
@@ -121,6 +128,8 @@
   <script src="js/signalement.js"></script>
   <!-- Fournit le temps relatif affiché dans les fenêtres de la carte 2D. -->
   <script src="js/temps-publication.js"></script>
+  <!-- Icônes SVG des catégories et des boutons (à charger avant app.js) -->
+  <script src="js/icones.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

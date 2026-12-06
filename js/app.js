@@ -32,11 +32,12 @@ const ZOOM_DEPART = 14;
 const ZOOM_DETAIL = 16;
 
 // Catégories : la clé correspond à la valeur du <select>
+// et au nom de l'icône SVG (voir js/icones.js)
 const CATEGORIES = {
-  voirie:    { nom: "Voirie",    emoji: "🚧" },
-  eclairage: { nom: "Éclairage", emoji: "💡" },
-  securite:  { nom: "Sécurité",  emoji: "🛡️" },
-  autre:     { nom: "Autre",     emoji: "📍" }
+  voirie:    { nom: "Voirie" },
+  eclairage: { nom: "Éclairage" },
+  securite:  { nom: "Sécurité" },
+  autre:     { nom: "Autre" }
 };
 
 const DESCRIPTION_MIN = 5;
@@ -115,7 +116,7 @@ function creerIcone(categorie) {
     className: "marqueur " + categorie,
     html:
       '<span class="marqueur-epingle" aria-hidden="true">' +
-        '<span class="marqueur-symbole">' + infos.emoji + "</span>" +
+        '<span class="marqueur-symbole">' + iconeSvg(categorie) + "</span>" +
       "</span>" +
       '<span class="visuellement-cache">Signalement ' + infos.nom + "</span>",
     iconSize: [34, 34],    // taille de la tête de l'épingle, en pixels
@@ -253,7 +254,7 @@ function supabaseDisponible() {
 // Retourne un message d'erreur, ou null si l'emplacement est accepté.
 function verifierEmplacement(latlng) {
   if (positionUtilisateur === null) {
-    return "Activez d'abord votre position avec le bouton « ◎ Ma position ».";
+    return "Activez d'abord votre position avec le bouton « Ma position ».";
   }
   // Distance réelle en mètres, calculée par Leaflet sur la sphère terrestre
   const distance = carte.distance(positionUtilisateur, latlng);
@@ -268,8 +269,8 @@ function verifierEmplacement(latlng) {
 function afficherAideEmplacement() {
   if (positionUtilisateur === null) {
     elements.infoEndroit.textContent =
-      "Activez d'abord votre position avec « ◎ Ma position » pour choisir un emplacement.";
-    elements.aideCarte.textContent = "Activez « ◎ Ma position » pour pouvoir signaler un problème";
+      "Activez d'abord votre position avec « Ma position » pour choisir un emplacement.";
+    elements.aideCarte.textContent = "Activez « Ma position » pour pouvoir signaler un problème";
   } else {
     elements.infoEndroit.textContent = "Aucun emplacement sélectionné. Cliquez sur la carte, à " +
       formaterDistance(DISTANCE_MAX) + " au maximum de votre position.";
@@ -446,7 +447,7 @@ function reinitialiserFormulaire() {
 // Vérifie les champs et retourne un message d'erreur (ou null si tout est correct)
 function validerFormulaire(categorie, description) {
   if (positionUtilisateur === null) {
-    return "Activez d'abord votre position avec le bouton « ◎ Ma position ».";
+    return "Activez d'abord votre position avec le bouton « Ma position ».";
   }
   if (endroitChoisi === null) {
     return "Choisissez d'abord un emplacement sur la carte.";
@@ -473,7 +474,7 @@ function creerContenuPopup(signalement) {
   const categorie = CATEGORIES[signalement.categorie];
   const contenu = document.createElement("div");
   const titre = document.createElement("strong");
-  titre.textContent = categorie.emoji + " " + categorie.nom;
+  titre.textContent = categorie.nom;
   const texte = document.createElement("p");
   texte.textContent = signalement.description;
   // Le temps relatif est actualisé par le script partagé temps-publication.js.
@@ -766,7 +767,7 @@ function creerFicheListe(signalement) {
   pastille.setAttribute("aria-hidden", "true");
 
   const titre = document.createElement("strong");
-  titre.textContent = infos.emoji + " " + infos.nom;
+  titre.textContent = infos.nom;
 
   const texte = document.createElement("span");
   texte.className = "fiche-description";

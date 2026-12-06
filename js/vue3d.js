@@ -37,11 +37,12 @@ const CENTRE_3D = [-71.0527, 48.4204]; // campus de l'UQAC, Chicoutimi
 const STYLE_3D = "https://tiles.openfreemap.org/styles/liberty";
 
 // Mêmes catégories que la carte 2D (js/app.js)
+// (la clé est aussi le nom de l'icône SVG, voir js/icones.js)
 const CATEGORIES = {
-  voirie:    { nom: "Voirie",    emoji: "🚧" },
-  eclairage: { nom: "Éclairage", emoji: "💡" },
-  securite:  { nom: "Sécurité",  emoji: "🛡️" },
-  autre:     { nom: "Autre",     emoji: "📍" }
+  voirie:    { nom: "Voirie" },
+  eclairage: { nom: "Éclairage" },
+  securite:  { nom: "Sécurité" },
+  autre:     { nom: "Autre" }
 };
 
 const DESCRIPTION_MIN = 5;
@@ -192,7 +193,7 @@ function creerContenuPopup(signalement) {
   const infos = CATEGORIES[signalement.categorie];
   const contenu = document.createElement("div");
   const titre = document.createElement("strong");
-  titre.textContent = infos.emoji + " " + infos.nom;
+  titre.textContent = infos.nom;
   const texte = document.createElement("p");
   texte.textContent = signalement.description;
   // Le temps relatif est actualisé par le script partagé temps-publication.js.
@@ -215,7 +216,8 @@ function creerElementMarqueur(signalement) {
   epingle.setAttribute("aria-hidden", "true");
   const symbole = document.createElement("span");
   symbole.className = "marqueur-symbole";
-  symbole.textContent = infos.emoji;
+  // innerHTML sans risque ici : iconeSvg() renvoie un texte constant, jamais une saisie
+  symbole.innerHTML = iconeSvg(signalement.categorie);
   epingle.append(symbole);
   element.append(epingle);
   return element;
