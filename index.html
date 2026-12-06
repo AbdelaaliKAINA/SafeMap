@@ -30,47 +30,21 @@
     <div class="actions-haut">
       <span id="mode" class="mode" role="status" aria-live="polite">Mode local</span>
       <button id="btn-position" class="bouton contour" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-position"></use></svg>Ma position</button>
-      <!-- Le lien « Vue 3D » est dans la boîte du fond de carte (voir app.js, section 4) -->
+      <!-- Ouvre la vue 3D (vue3d.html, faite avec MapLibre GL JS) -->
+      <a class="bouton contour" href="vue3d.html">Vue 3D</a>
     </div>
   </header>
 
   <main id="contenu" class="disposition">
-    <!-- Colonne latérale : présentation, formulaire et filtres -->
+    <!-- Colonne latérale : présentation, filtres et liste des signalements -->
     <aside class="colonne">
       <section class="panneau intro" aria-labelledby="titre-intro">
         <h1 id="titre-intro">Signalements citoyens</h1>
-        <p>Repérez les problèmes de votre quartier et partagez vos observations. Activez d'abord « Ma position », puis cliquez sur la carte pour choisir un lieu à 20 km au maximum de vous.</p>
+        <p>Repérez les problèmes de votre quartier et partagez vos observations. Activez d'abord « Ma position », cliquez sur la carte pour choisir un lieu à 20 km au maximum de vous, puis sur « Faire un signalement ».</p>
         <div class="compteurs">
           <div><strong id="compteur-total">0</strong><small>Signalements</small></div>
           <div><strong id="compteur-visibles">0</strong><small>Affichés</small></div>
         </div>
-      </section>
-
-      <section class="panneau" aria-labelledby="titre-formulaire">
-        <h2 id="titre-formulaire">Ajouter un signalement</h2>
-        <form id="formulaire" novalidate>
-          <label for="categorie">Catégorie</label>
-          <select id="categorie" name="categorie" required>
-            <option value="">Choisir une catégorie</option>
-            <option value="voirie">Voirie</option>
-            <option value="eclairage">Éclairage</option>
-            <option value="securite">Sécurité</option>
-            <option value="autre">Autre</option>
-          </select>
-
-          <label for="description">Description</label>
-          <textarea id="description" name="description" rows="3" minlength="5" maxlength="500" required
-                  aria-describedby="aide-description compte-caracteres"
-                  placeholder="Décrivez le problème (5 à 500 caractères)"></textarea>
-          <p id="compte-caracteres" class="compte-caracteres"><span id="nb-caracteres">0</span> / 500</p>
-
-          <p id="info-endroit" class="aide" aria-live="polite">Activez d'abord votre position avec « Ma position » pour choisir un emplacement.</p>
-          <p id="aide-description" class="visuellement-cache">Entre 5 et 500 caractères.</p>
-
-          <div class="actions-formulaire">
-            <button id="btn-envoyer" class="bouton principal" type="submit">Publier le signalement</button>
-          </div>
-        </form>
       </section>
 
       <section class="panneau" aria-labelledby="titre-filtres">
@@ -109,6 +83,41 @@
       <div id="aide-carte" class="aide-carte">Activez « Ma position » pour pouvoir signaler un problème</div>
     </section>
   </main>
+
+  <!-- Fenêtre du formulaire : elle s'ouvre avec le bouton « Faire un signalement »
+       de la bulle du point choisi sur la carte (voir ouvrirFormulaire dans app.js) -->
+  <dialog id="fenetre-signalement" class="fenetre" aria-labelledby="titre-formulaire">
+    <div class="entete-section">
+      <h2 id="titre-formulaire">Ajouter un signalement</h2>
+      <button id="btn-fermer" class="bouton-icone" type="button" aria-label="Fermer"><svg class="icone" aria-hidden="true"><use href="#ic-fermer"></use></svg></button>
+    </div>
+    <form id="formulaire" novalidate>
+      <label for="categorie">Catégorie</label>
+      <select id="categorie" name="categorie" required>
+        <option value="">Choisir une catégorie</option>
+        <option value="voirie">Voirie</option>
+        <option value="eclairage">Éclairage</option>
+        <option value="securite">Sécurité</option>
+        <option value="autre">Autre</option>
+      </select>
+
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3" minlength="5" maxlength="500" required
+              aria-describedby="aide-description compte-caracteres"
+              placeholder="Décrivez le problème (5 à 500 caractères)"></textarea>
+      <p id="compte-caracteres" class="compte-caracteres"><span id="nb-caracteres">0</span> / 500</p>
+
+      <!-- Coordonnées et distance du point choisi (voir choisirEndroit dans app.js) -->
+      <p id="info-endroit" class="aide"></p>
+      <p id="aide-description" class="visuellement-cache">Entre 5 et 500 caractères.</p>
+      <!-- Erreurs du formulaire : affichées ici, car la notification serait cachée derrière la fenêtre -->
+      <p id="erreur-formulaire" class="erreur-formulaire" role="alert" hidden></p>
+
+      <div class="actions-formulaire">
+        <button id="btn-envoyer" class="bouton principal" type="submit">Publier le signalement</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Messages temporaires (succès, erreurs) annoncés aux lecteurs d'écran -->
   <div id="notification" class="notification" role="status" aria-live="polite" hidden></div>

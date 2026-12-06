@@ -6,7 +6,8 @@
  *   2. Choix d'un emplacement par clic sur la carte (marqueur déplaçable),
  *      seulement si la position est activée et à 20 km au maximum de celle-ci
  *   3. « Ma position » : géolocalisation avec carte.locate() et gestion du refus
- *   4. Formulaire de signalement (catégorie, description, emplacement)
+ *   4. Formulaire de signalement dans une fenêtre (<dialog>), ouverte par le bouton
+ *      « Faire un signalement » de la bulle du point choisi
  *   5. Marqueurs colorés : une épingle et un symbole par catégorie (L.divIcon)
  *   6. Chargement des signalements déjà enregistrés dans Supabase
  *   7. Temps réel : les signalements des autres apparaissent sans recharger la page
@@ -80,6 +81,9 @@ const elements = {
   infoEndroit:   document.querySelector("#info-endroit"),
   aideCarte:     document.querySelector("#aide-carte"),
   btnEnvoyer:    document.querySelector("#btn-envoyer"),
+  fenetre:       document.querySelector("#fenetre-signalement"),
+  btnFermer:     document.querySelector("#btn-fermer"),
+  erreurFormulaire: document.querySelector("#erreur-formulaire"),
   notification:  document.querySelector("#notification"),
   listeSignalements: document.querySelector("#liste-signalements"),
   listeVide:     document.querySelector("#liste-vide")
@@ -275,18 +279,33 @@ function verifierEmplacement(latlng) {
   return null;
 }
 
-// Textes d'aide quand aucun emplacement n'est choisi : ils dépendent de la position
+// Texte de la bulle d'aide quand aucun emplacement n'est choisi : il dépend de la position
 function afficherAideEmplacement() {
   if (positionUtilisateur === null) {
-    elements.infoEndroit.textContent =
-      "Activez d'abord votre position avec « Ma position » pour choisir un emplacement.";
     elements.aideCarte.textContent = "Activez « Ma position » pour pouvoir signaler un problème";
   } else {
-    elements.infoEndroit.textContent = "Aucun emplacement sélectionné. Cliquez sur la carte, à " +
-      formaterDistance(DISTANCE_MAX) + " au maximum de votre position.";
     elements.aideCarte.textContent =
       "Cliquez sur la carte, à " + formaterDistance(DISTANCE_MAX) + " au maximum de votre position";
   }
+}
+
+// Crée le contenu de la bulle du point choisi : son bouton « Faire un signalement »
+// ouvre la fenêtre du formulaire (voir ouvrirFormulaire, section 8).
+// Créé une seule fois avec le marqueur, puis réutilisé à chaque déplacement.
+function creerContenuEmplacement() {
+  const contenu = document.createElement("div");
+  contenu.className = "bulle-emplacement";
+  const titre = document.createElement("strong");
+  titre.textContent = "Emplacement choisi";
+  const texte = document.createElement("p");
+  texte.textContent = "Faites glisser le point pour l'ajuster.";
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.className = "bouton principal";
+  bouton.textContent = "Faire un signalement";
+  bouton.addEventListener("click", ouvrirFormulaire);
+  contenu.append(titre, texte, bouton);
+  return contenu;
 }
 
 // Sélectionne un emplacement pour le signalement (déjà vérifié par verifierEmplacement).
@@ -297,6 +316,8 @@ function choisirEndroit(latlng) {
   if (marqueurChoisi === null) {
     // Marqueur déplaçable : on peut ajuster l'emplacement en le faisant glisser
     marqueurChoisi = L.marker(latlng, { draggable: true, alt: "Emplacement choisi" }).addTo(carte);
+    // Sa bulle contient le bouton qui ouvre la fenêtre du formulaire
+    marqueurChoisi.bindPopup(creerContenuEmplacement());
     marqueurChoisi.on("dragend", function () {
       const nouvelEndroit = marqueurChoisi.getLatLng();
       const erreur = verifierEmplacement(nouvelEndroit);
@@ -312,13 +333,15 @@ function choisirEndroit(latlng) {
     marqueurChoisi.setLatLng(latlng);
   }
 
+  // Rappel de l'emplacement, affiché dans la fenêtre du formulaire
   elements.infoEndroit.textContent =
-    "Emplacement choisi : " + formaterCoordonnees(latlng.lat, latlng.lng) +
+    "Emplacement : " + formaterCoordonnees(latlng.lat, latlng.lng) +
     ", à " + formaterDistance(carte.distance(positionUtilisateur, latlng)) +
-    " de votre position (marqueur déplaçable)";
+    " de votre position";
 
-  // L'emplacement est choisi : la bulle d'aide n'est plus utile
+  // L'emplacement est choisi : la bulle d'aide laisse la place à celle du point
   elements.aideCarte.hidden = true;
+  marqueurChoisi.openPopup();
 }
 
 // Retire l'emplacement choisi et réaffiche les textes d'aide
@@ -402,6 +425,9 @@ function oublierPosition() {
     carte.removeLayer(zoneAutorisee);
     zoneAutorisee = null;
   }
+  // Sans position, la fenêtre du formulaire n'a plus de sens : on la ferme
+  // (close() ne fait rien si elle n'était pas ouverte)
+  elements.fenetre.close();
   annulerEndroit();
 }
 
@@ -447,10 +473,32 @@ elements.description.addEventListener("input", function () {
   elements.nbCaracteres.textContent = elements.description.value.length;
 });
 
+// Ouvre la fenêtre du formulaire (bouton « Faire un signalement » de la bulle du point).
+// showModal() la place au premier plan : le reste de la page devient inactif,
+// Échap la ferme, et le focus revient ensuite sur le bouton qui l'a ouverte.
+function ouvrirFormulaire() {
+  elements.erreurFormulaire.hidden = true;
+  elements.fenetre.showModal();
+  elements.categorie.focus();
+}
+
+// La croix ferme la fenêtre ; le texte déjà saisi est gardé pour la prochaine ouverture
+elements.btnFermer.addEventListener("click", function () {
+  elements.fenetre.close();
+});
+
+// Affiche un message d'erreur dans la fenêtre du formulaire.
+// La notification habituelle serait cachée derrière la fenêtre, qui passe au premier plan.
+function afficherErreurFormulaire(message) {
+  elements.erreurFormulaire.textContent = message;
+  elements.erreurFormulaire.hidden = false;
+}
+
 // Remet le formulaire et la sélection dans leur état initial
 function reinitialiserFormulaire() {
   elements.formulaire.reset();
   elements.nbCaracteres.textContent = "0";
+  elements.erreurFormulaire.hidden = true;
   annulerEndroit();
 }
 
@@ -500,7 +548,7 @@ elements.formulaire.addEventListener("submit", async function (evenement) {
 
   const erreur = validerFormulaire(categorie, description);
   if (erreur !== null) {
-    notifier(erreur);
+    afficherErreurFormulaire(erreur);
     return;
   }
 
@@ -523,12 +571,15 @@ elements.formulaire.addEventListener("submit", async function (evenement) {
       aAfficher = await enregistrerSignalement(signalement);
     } catch (erreurEnvoi) {
       console.error("Enregistrement Supabase impossible :", erreurEnvoi);
-      notifier("Le signalement n'a pas pu être enregistré. Vérifiez votre connexion et réessayez.");
-      return; // Le formulaire est conservé pour pouvoir réessayer
+      afficherErreurFormulaire("Le signalement n'a pas pu être enregistré. Vérifiez votre connexion et réessayez.");
+      return; // La fenêtre reste ouverte avec le formulaire, pour pouvoir réessayer
     } finally {
       elements.btnEnvoyer.disabled = false;
     }
   }
+
+  // Signalement accepté : on ferme la fenêtre pour montrer la carte
+  elements.fenetre.close();
 
   // Le temps réel a peut-être déjà affiché ce signalement (s'il est arrivé
   // avant la réponse de la base) : on ne l'ajoute que s'il n'est pas déjà là.

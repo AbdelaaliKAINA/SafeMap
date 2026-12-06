@@ -233,6 +233,7 @@ textarea {
   margin: 4px 0 0;
   text-align: right;
   font-size: 12px;
+  color: var(--couleur-texte-secondaire);
 }
 
 .aide {
@@ -240,12 +241,49 @@ textarea {
   border-radius: var(--rayon);
   background: #eff7f7;
   font-size: 12px;
+  color: var(--couleur-texte-secondaire);
 }
 
 .actions-formulaire {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Fenêtre du formulaire (élément <dialog>, voir ouvrirFormulaire dans app.js).
+   showModal() la place au-dessus de tout, carte et notification comprises. */
+.fenetre {
+  width: min(440px, calc(100% - 32px));
+  padding: 18px 22px 22px;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  color: var(--couleur-texte);
+}
+
+/* Voile sombre derrière la fenêtre : le reste de la page est inactif */
+.fenetre::backdrop {
+  background: rgba(23, 45, 54, 0.45);
+}
+
+.fenetre h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.fenetre .actions-formulaire .bouton {
+  flex: 1;   /* le bouton « Publier » prend toute la largeur */
+}
+
+/* Message d'erreur du formulaire, lu aussitôt par les lecteurs d'écran (role="alert") */
+.erreur-formulaire {
+  margin: 0 0 14px;
+  padding: 11px;
+  border-radius: var(--rayon);
+  background: #fbeaec;
+  color: var(--couleur-danger);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* 7. Boutons -------------------------------------------------------------- */
@@ -311,6 +349,23 @@ textarea {
   color: var(--couleur-principale);
   font-weight: 700;
   text-decoration: underline;
+}
+
+/* Bouton qui ne contient qu'une icône (ex. fermer la fenêtre) : son nom est dans aria-label */
+.bouton-icone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rayon);
+  background: transparent;
+  color: var(--couleur-texte-secondaire);
+}
+
+.bouton-icone:hover {
+  background: var(--couleur-fond-clair);
+  color: var(--couleur-texte);
 }
 
 .filtres {
@@ -490,6 +545,18 @@ textarea {
 
 .leaflet-control-layers .lien-vue-3d:hover {
   background: #eff7f7;
+}
+
+/* Bulle du point choisi, avec le bouton « Faire un signalement » (voir creerContenuEmplacement dans app.js) */
+.bulle-emplacement {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+
+.bulle-emplacement p {
+  margin: 0;   /* annule la marge des paragraphes des bulles Leaflet */
+  color: var(--couleur-texte-secondaire);
 }
 
 /* Échelle de distance (L.control.scale) : lisible sur le plan comme sur le satellite */

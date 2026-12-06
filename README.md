@@ -14,7 +14,7 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Carte | Centrée sur l'UQAC, déplacement et zoom | `L.map`, `L.tileLayer` |
 | Choix de l'emplacement | Clic sur la carte, marqueur déplaçable, bulle d'aide ; possible seulement une fois la position activée, et à 20 km au maximum de celle-ci | `carte.on("click")`, `draggable`, `dragend`, `carte.distance()` |
 | « Ma position » | Géolocalisation, cercle de précision, zone autorisée de 20 km en pointillés, gestion du refus et du retrait de l'autorisation | `carte.locate()`, `locationfound`, `locationerror`, `L.circle`, `navigator.permissions` |
-| Formulaire de signalement | Catégorie, description (5 à 500 caractères), validation, fenêtre d'information | `<form>`, `preventDefault()`, `bindPopup`, `textContent` |
+| Formulaire de signalement | Le bouton « Faire un signalement » de la bulle du point ouvre une fenêtre : catégorie, description (5 à 500 caractères), validation, erreurs affichées dans la fenêtre | `<dialog>`, `showModal()`, `<form>`, `preventDefault()`, `bindPopup`, `textContent` |
 | Marqueurs colorés | Une épingle de couleur et un symbole par catégorie | `L.divIcon`, `iconAnchor`, `popupAnchor` |
 | Filtres et compteurs | Afficher ou masquer une catégorie, « Tout afficher », total et signalements affichés | un `L.layerGroup` par catégorie, `addTo` / `removeLayer` |
 | Sauvegarde partagée | Signalements enregistrés dans Supabase et rechargés à l'ouverture du site | `supabase-js` : `insert`, `select`, `order` |
@@ -69,6 +69,15 @@ Pour qu'un signalement vienne de quelqu'un qui se trouve réellement dans le qua
 - Une fois la position trouvée, un cercle en pointillés de **20 km** de rayon (`DISTANCE_MAX` dans `app.js`) montre la zone autorisée. Un clic en dehors est refusé, et un marqueur déposé en dehors revient à son dernier emplacement valide.
 - La distance est calculée par `carte.distance()` (en mètres, sur la sphère terrestre) dans la fonction `verifierEmplacement()`, appelée au clic, au déplacement du marqueur et une dernière fois à l'envoi du formulaire.
 - Si la personne retire l'autorisation de localisation pendant la visite, l'API `navigator.permissions` le détecte : la position, la zone et l'emplacement choisi sont effacés.
+
+## Comment fonctionne la fenêtre de signalement
+
+Le formulaire n'est pas affiché en permanence dans la colonne : il apparaît seulement une fois le point posé.
+
+1. Après « Ma position », un clic sur la carte pose le point. Sa bulle propose le bouton **Faire un signalement** (fonction `creerContenuEmplacement()`).
+2. Ce bouton ouvre une fenêtre `<dialog>` avec `showModal()` : elle passe au premier plan, le reste de la page devient inactif, et Échap ou la croix la ferment. Le texte déjà saisi est conservé.
+3. Les erreurs (catégorie manquante, description trop courte, envoi impossible) s'affichent dans la fenêtre elle-même : la notification habituelle serait cachée derrière.
+4. Une fois le signalement publié, la fenêtre se ferme et la carte ouvre la bulle du nouveau signalement.
 
 ## Comment fonctionnent les filtres
 
