@@ -8,27 +8,40 @@
 
 /* 1. Variables (charte graphique) ---------------------------------------- */
 :root {
+  /* Couleur de la marque : réservée aux actions principales et aux accents */
   --couleur-principale: #087b73;
   --couleur-principale-foncee: #06655f;
-  --couleur-texte: #172d36;
-  --couleur-texte-secondaire: #5a6c71;
-  --couleur-fond: #edf3f3;
-  --couleur-fond-clair: #f3f7f7;
-  --couleur-bordure: #dce7e7;
-  --couleur-danger: #a32939;
-  --couleur-focus: #80cfc4;
 
-  --couleur-voirie: #e67e22;
-  --couleur-eclairage: #f1c40f;
-  --couleur-securite: #c0392b;
-  --couleur-autre: #2980b9;
+  /* Gris neutres : texte, fonds et bordures */
+  --couleur-texte: #101828;
+  --couleur-texte-secondaire: #667085;
+  --couleur-fond: #f5f6f8;          /* fond de la page */
+  --couleur-surface: #ffffff;       /* panneaux, fenêtres et contrôles */
+  --couleur-fond-clair: #f9fafb;    /* zones discrètes et survols */
+  --couleur-bordure: #e4e7ec;
+  --couleur-bordure-forte: #d0d5dd; /* champs et boutons contour */
+  --couleur-danger: #b42318;
+  --couleur-danger-claire: #fef3f2;
+  --couleur-focus: var(--couleur-principale);
 
-  --rayon: 9px;
+  --couleur-voirie: #e8710a;
+  --couleur-eclairage: #eab308;
+  --couleur-securite: #d92d20;
+  --couleur-autre: #2e6fdb;
+
+  /* Coins arrondis et ombres : peu de valeurs, toujours les mêmes */
+  --rayon: 8px;
+  --rayon-grand: 12px;
+  --ombre-legere: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --ombre-moyenne: 0 4px 12px rgba(16, 24, 40, 0.1);
+  --ombre-forte: 0 16px 40px rgba(16, 24, 40, 0.2);
+
   --hauteur-barre: 78px;
   --hauteur-pied: 35px;
 
+  /* Police Inter, chargée depuis Google Fonts (voir le <head> des pages) */
   font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--couleur-texte);
   background: var(--couleur-fond);
 }
@@ -69,6 +82,14 @@ body {
   margin: 0;
   min-width: 280px;
   line-height: 1.4;
+  -webkit-font-smoothing: antialiased;   /* texte plus fin sur macOS */
+}
+
+/* Titres un peu moins gras et plus serrés : plus nets */
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 button,
@@ -95,7 +116,7 @@ a {
   align-items: center;
   gap: 12px;
   padding: 12px 26px;
-  background: white;
+  background: var(--couleur-surface);
   border-bottom: 1px solid var(--couleur-bordure);
 }
 
@@ -157,20 +178,20 @@ a {
 .panneau {
   margin-bottom: 14px;
   padding: 18px;
-  background: white;
-  border: 1px solid #dfe9e9;
-  border-radius: 14px;
-  box-shadow: 0 3px 12px rgba(23, 52, 60, 0.04);
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-grand);
+  box-shadow: var(--ombre-legere);
 }
 
 .panneau h1 {
   margin: 0 0 9px;
-  font-size: 23px;
+  font-size: 20px;
 }
 
 .panneau h2 {
   margin: 0 0 15px;
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .panneau p {
@@ -191,18 +212,20 @@ a {
 .compteurs > div {
   flex: 1;
   padding: 12px;
-  border-radius: 10px;
-  background: #f0f7f5;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-fond-clair);
 }
 
 .compteurs strong {
   display: block;
-  font-size: 24px;
-  color: var(--couleur-principale);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--couleur-texte);
 }
 
 .compteurs small {
-  color: #58726e;
+  color: var(--couleur-texte-secondaire);
 }
 
 /* 6. Formulaire ----------------------------------------------------------- */
@@ -210,17 +233,18 @@ label {
   display: block;
   margin: 12px 0 7px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 select,
 textarea {
   width: 100%;
-  padding: 11px;
-  border: 1px solid #cbd9d9;
+  padding: 10px 12px;
+  border: 1px solid var(--couleur-bordure-forte);
   border-radius: var(--rayon);
-  background: white;
+  background: var(--couleur-surface);
   color: var(--couleur-texte);
+  box-shadow: var(--ombre-legere);
   min-height: 44px;
 }
 
@@ -238,8 +262,9 @@ textarea {
 
 .aide {
   padding: 11px;
+  border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
-  background: #eff7f7;
+  background: var(--couleur-fond-clair);
   font-size: 12px;
   color: var(--couleur-texte-secondaire);
 }
@@ -256,19 +281,20 @@ textarea {
   width: min(440px, calc(100% - 32px));
   padding: 18px 22px 22px;
   border: 0;
-  border-radius: 14px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  border-radius: var(--rayon-grand);
+  background: var(--couleur-surface);
+  box-shadow: var(--ombre-forte);
   color: var(--couleur-texte);
 }
 
 /* Voile sombre derrière la fenêtre : le reste de la page est inactif */
 .fenetre::backdrop {
-  background: rgba(23, 45, 54, 0.45);
+  background: rgba(16, 24, 40, 0.45);
 }
 
 .fenetre h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
 }
 
 .fenetre .actions-formulaire .bouton {
@@ -280,7 +306,7 @@ textarea {
   margin: 0 0 14px;
   padding: 11px;
   border-radius: var(--rayon);
-  background: #fbeaec;
+  background: var(--couleur-danger-claire);
   color: var(--couleur-danger);
   font-size: 13px;
   font-weight: 600;
@@ -288,10 +314,11 @@ textarea {
 
 /* 7. Boutons -------------------------------------------------------------- */
 .bouton {
-  padding: 11px 14px;
-  border: 1px solid #bdd1d1;
+  padding: 10px 14px;
+  border: 1px solid var(--couleur-bordure-forte);
   border-radius: var(--rayon);
-  font-weight: 700;
+  box-shadow: var(--ombre-legere);
+  font-weight: 600;
 }
 
 /* Icône placée avant le texte d'un bouton (ex. « Ma position ») */
@@ -315,19 +342,20 @@ textarea {
   background: var(--couleur-principale-foncee);
 }
 
+/* Bouton secondaire : texte gris foncé, le vert reste réservé au bouton principal */
 .contour {
-  background: white;
-  color: var(--couleur-principale);
+  background: var(--couleur-surface);
+  color: var(--couleur-texte);
 }
 
 .contour:hover {
-  background: #eff7f7;
+  background: var(--couleur-fond-clair);
 }
 
 .mode {
   color: var(--couleur-texte-secondaire);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .entete-section {
@@ -347,7 +375,11 @@ textarea {
   border: 0;
   background: transparent;
   color: var(--couleur-principale);
-  font-weight: 700;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bouton-texte:hover {
   text-decoration: underline;
 }
 
@@ -443,9 +475,10 @@ textarea {
   transform: translateX(-50%);
   max-width: 90%;
   padding: 10px 15px;
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.13);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  box-shadow: var(--ombre-moyenne);
   font-size: 13px;
   text-align: center;
   pointer-events: none; /* les clics traversent jusqu'à la carte */
@@ -498,16 +531,41 @@ textarea {
 /* Les marqueurs sont atteignables au clavier (Tab) : on montre le focus */
 .marqueur:focus-visible,
 .grappe:focus-visible {
-  outline: 3px solid var(--couleur-focus);
+  outline: 2px solid var(--couleur-focus);
   outline-offset: 2px;
   border-radius: 50%;
 }
 
-/* Contrôle du fond de carte (L.control.layers) : même police et mêmes coins que le site */
-.leaflet-control-layers {
-  border: 0;
+/* Les textes de la carte (bulles, attributions, contrôles) utilisent la police du site */
+.leaflet-container {
+  font-family: inherit;
+}
+
+/* Bulles d'information Leaflet : mêmes coins et même ombre que les fenêtres du site */
+.leaflet-popup-content-wrapper {
+  border-radius: var(--rayon-grand);
+  box-shadow: var(--ombre-moyenne);
+}
+
+/* Contrôles Leaflet (zoom, fond de carte) : mêmes bordures, coins et ombre que le site.
+   « .leaflet-touch » est ajouté par Leaflet sur les écrans tactiles : on le reprend
+   pour passer devant sa bordure grise épaisse. */
+.leaflet-bar,
+.leaflet-touch .leaflet-bar,
+.leaflet-control-layers,
+.leaflet-touch .leaflet-control-layers {
+  overflow: hidden;   /* les boutons de zoom suivent les coins arrondis */
+  border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--ombre-moyenne);
+}
+
+.leaflet-bar a {
+  color: var(--couleur-texte);
+}
+
+/* Contrôle du fond de carte (L.control.layers) : même police que le site */
+.leaflet-control-layers {
   font-family: inherit;
   font-size: 13px;
 }
@@ -521,7 +579,7 @@ textarea {
   align-items: center;
   gap: 6px;
   margin: 3px 0;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -535,16 +593,16 @@ textarea {
   display: block;
   margin-top: 8px;
   padding: 6px 10px;
-  border: 1px solid #bdd1d1;
+  border: 1px solid var(--couleur-bordure-forte);
   border-radius: var(--rayon);
-  color: var(--couleur-principale);
-  font-weight: 700;
+  color: var(--couleur-texte);
+  font-weight: 600;
   text-align: center;
   text-decoration: none;
 }
 
 .leaflet-control-layers .lien-vue-3d:hover {
-  background: #eff7f7;
+  background: var(--couleur-fond-clair);
 }
 
 /* Bulle du point choisi, avec le bouton « Faire un signalement » (voir creerContenuEmplacement dans app.js) */
@@ -591,7 +649,7 @@ textarea {
   padding: 10px 12px;
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
-  background: white;
+  background: var(--couleur-surface);
   color: var(--couleur-texte);
   font: inherit;
   text-align: left;
@@ -600,7 +658,7 @@ textarea {
 
 .fiche-signalement:hover,
 .fiche-signalement:focus-visible {
-  border-color: var(--couleur-principale);
+  border-color: var(--couleur-bordure-forte);
   background: var(--couleur-fond-clair);
 }
 
@@ -635,34 +693,37 @@ textarea {
   right: 24px;
   bottom: 35px;
   max-width: 360px;
-  padding: 13px 18px;
-  border-radius: 10px;
-  background: #193b41;
+  padding: 12px 16px;
+  border-radius: var(--rayon);
+  background: var(--couleur-texte);
   color: white;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--ombre-forte);
+  font-size: 13px;
 }
 
 footer {
   height: var(--hauteur-pied);
   padding: 9px 20px;
-  background: white;
-  color: #64797b;
+  background: var(--couleur-surface);
+  border-top: 1px solid var(--couleur-bordure);
+  color: var(--couleur-texte-secondaire);
   font-size: 12px;
   text-align: center;
 }
 
 #carte:focus-visible {
-  outline: 3px solid var(--couleur-focus);
-  outline-offset: -3px;
+  outline: 2px solid var(--couleur-focus);
+  outline-offset: -2px;
 }
 
 /* 10. Accessibilité ------------------------------------------------------- */
+/* Contour de focus fin mais bien visible (couleur de la marque sur fond clair) */
 select:focus,
 textarea:focus,
 button:focus-visible,
 input:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--couleur-focus);
+  outline: 2px solid var(--couleur-focus);
   outline-offset: 2px;
 }
 
@@ -672,7 +733,7 @@ a:focus-visible {
   left: -9999px;
   z-index: 2000;
   padding: 12px;
-  background: white;
+  background: var(--couleur-surface);
 }
 
 .lien-evitement:focus {
@@ -810,9 +871,15 @@ a.bouton {
   cursor: pointer;
 }
 
-/* Fenêtres d'information MapLibre : même police que le site */
+/* Textes de la carte 3D (bulles, attributions) : même police que le site */
+.maplibregl-map {
+  font-family: inherit;
+}
+
+/* Fenêtres d'information MapLibre : mêmes coins et même ombre que le site */
 .maplibregl-popup-content {
-  border-radius: 10px;
+  border-radius: var(--rayon-grand);
+  box-shadow: var(--ombre-moyenne);
   font-family: inherit;
   font-size: 14px;
 }
@@ -840,9 +907,10 @@ a.bouton {
   gap: 3px;
   max-width: 280px;
   padding: 10px 14px;
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.13);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  box-shadow: var(--ombre-moyenne);
   font-size: 12px;
   color: var(--couleur-texte-secondaire);
 }
@@ -866,7 +934,7 @@ a.bouton {
   float: left;          /* place la légende sur la même ligne que les boutons */
   margin-right: 4px;
   padding: 0;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--couleur-texte);
 }
 

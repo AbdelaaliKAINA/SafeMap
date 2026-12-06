@@ -169,6 +169,7 @@ L'historique complet est visible dans les commits et les *pull requests* du dép
 - [OpenFreeMap](https://openfreemap.org) — tuiles vectorielles et bâtiments 3D (données © OpenStreetMap).
 - © [Contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright) — fond de carte.
 - [Supabase](https://supabase.com) — base de données et temps réel.
+- [Inter](https://rsms.me/inter/) — police du site (licence OFL), chargée depuis Google Fonts.
 
 ## Utilisation de l'IA
 
