@@ -1536,3 +1536,181 @@ body {
   line-height: 12px;
   text-align: center;
 }
+
+/* Recherche : la loupe ouvre un champ arrondi à sa gauche */
+.recherche {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.champ-recherche {
+  width: 260px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font: inherit;
+  font-size: 15px;
+}
+
+.champ-recherche::-webkit-search-cancel-button {
+  -webkit-appearance: none;   /* pas de croix du navigateur : Échap ou la loupe effacent la recherche */
+}
+
+.champ-recherche::placeholder {
+  color: var(--couleur-texte-sur-marine);
+}
+
+.champ-recherche:focus {
+  border-color: white;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+}
+
+.barre-haut .actions-haut {
+  gap: 18px;
+}
+
+/* Menu rond : avatar et flèche, puis une liste de liens sous le bouton */
+.menu-profil {
+  position: relative;
+}
+
+.bouton-profil {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: white;
+}
+
+.bouton-profil:hover .avatar {
+  background: #d3dee9;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #a9bdd1;
+  color: white;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.bouton-profil .chevron {
+  width: 18px;
+  height: 18px;
+}
+
+.liste-profil {
+  position: absolute;
+  z-index: 1100;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  margin: 0;
+  padding: 6px;
+  border-radius: var(--rayon-grand);
+  background: var(--couleur-surface);
+  box-shadow: var(--ombre-forte);
+  list-style: none;
+}
+
+.liste-profil a,
+.liste-profil button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--rayon);
+  background: transparent;
+  color: var(--couleur-texte);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.liste-profil a:hover,
+.liste-profil button:hover {
+  background: var(--couleur-fond-clair);
+}
+
+/* Page en deux parties sous la barre : menu de gauche, puis le contenu */
+.corps {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  height: calc(100vh - var(--hauteur-barre));
+  min-height: 600px;
+}
+
+/* Menu de gauche, dans le prolongement de la barre du haut */
+.menu-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 40px;
+  overflow: hidden;
+  background: var(--couleur-marine);
+}
+
+.lien-menu {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--couleur-texte-sur-marine);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;   /* chaque entrée tient sur une ligne, comme sur la maquette */
+  cursor: pointer;
+}
+
+.lien-menu .icone {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.lien-menu:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: white;
+}
+
+.lien-menu.actif {
+  background: #10877a;
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.lien-menu:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+}
+
+/* Décor en bas du menu : montagnes et sapins du Saguenay (dessin SVG) */
+.decor-menu {
+  margin-top: auto;
+  height: 190px;
+  flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 236 190' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 120 50 70l30 26 46-54 50 52 28-22 32 34v84H0z' fill='%231f4d6e' fill-opacity='0.75'/%3E%3Cpath d='M0 150 40 118l34 20 44-34 52 36 30-18 36 24v44H0z' fill='%23194263'/%3E%3Cg fill='%230b2a3c'%3E%3Cpath d='M14 190v-6H4l12-14H8l10-12H12l10-14 10 14h-6l10 12h-8l12 14H30v6z'/%3E%3Cpath d='M44 190v-8H30l16-18H36l14-16h-8l13-18 13 18h-8l14 16H64l16 18H66v8z'/%3E%3Cpath d='M86 190v-5H78l10-12h-6l8-10h-5l8-11 8 11h-5l8 10h-6l10 12h-8v5z'/%3E%3Cpath d='M188 190v-7h-12l14-16h-8l12-14h-7l11-16 11 16h-7l12 14h-8l14 16h-12v7z'/%3E%3Cpath d='M222 190v-5h-9l10-12h-6l9-10h-5l8-11 8 11h-5l8 10h-5l9 12h-9v5z'/%3E%3C/g%3E%3Cpath d='M0 182q60-22 118-6t118-8v22H0z' fill='%2338a3b5' fill-opacity='0.35'/%3E%3C/svg%3E") bottom / cover no-repeat;
+}
