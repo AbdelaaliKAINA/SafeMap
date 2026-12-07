@@ -3,7 +3,7 @@
  * Sommaire : 1. Variables  2. Base  3. Barre du haut  4. Disposition
  *            5. Panneaux  6. Formulaire  7. Boutons  8. Carte
  *            9. Notification et pied de page  10. Accessibilité  11. Adaptation mobile
- *            12. Vue 3D (page vue3d.html)
+ *            12. Vue 3D (page vue3d.html)  13. Carte de chaleur et statistiques
  * ========================================================================= */
 
 /* 1. Variables (charte graphique) ---------------------------------------- */
@@ -1147,5 +1147,234 @@ body.vue3d {
     right: 54px;
     max-width: none;
     font-size: 11px;
+  }
+}
+
+
+/* 13. Carte de chaleur et statistiques ------------------------------------ */
+
+/* Séparateur entre les fonds de carte et la case « Carte de chaleur » : il va d'un bord
+   à l'autre de la boîte (marges négatives égales au padding de la boîte, section 8) */
+.leaflet-control-layers-separator {
+  margin: 6px -12px;
+  border-top-color: var(--couleur-bordure);
+}
+
+/* Légende de la carte de chaleur (voir legendeChaleur dans app.js), sous les boutons de zoom */
+.legende-chaleur {
+  display: grid;
+  gap: 5px;
+  width: 180px;
+  padding: 8px 10px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  box-shadow: var(--ombre-moyenne);
+  font-size: 12px;
+}
+
+.legende-chaleur strong {
+  font-weight: 600;
+}
+
+/* Barre de couleurs : son dégradé est écrit par app.js à partir de DEGRADE_CHALEUR */
+.barre-chaleur {
+  height: 8px;
+  border-radius: 999px;
+}
+
+.bornes-chaleur {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--couleur-texte-secondaire);
+}
+
+/* Fenêtre des statistiques : même allure que celle du formulaire (.fenetre), un peu plus large */
+.fenetre-statistiques {
+  width: min(520px, calc(100% - 32px));
+}
+
+.sous-titre-statistiques {
+  margin: 4px 0 16px;
+  font-size: 13px;
+  color: var(--couleur-texte-secondaire);
+}
+
+/* Intertitres : petites capitales grises, comme les titres de la colonne (section 5) */
+.fenetre-statistiques h3 {
+  margin: 20px 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--couleur-texte-secondaire);
+}
+
+/* Chiffres clés : trois cases côte à côte, le libellé au-dessus du nombre */
+.chiffres-cles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.chiffres-cles div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;   /* nombres alignés, même si un libellé passe sur 2 lignes */
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-fond-clair);
+}
+
+.chiffres-cles dt {
+  font-size: 12px;
+  color: var(--couleur-texte-secondaire);
+}
+
+.chiffres-cles dd {
+  margin: 0;          /* annule le retrait par défaut des <dd> */
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Répartition par catégorie : badge, nom et nombre sur une ligne, la barre en dessous */
+.stat-categories {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ligne-categorie {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 5px;
+  font-weight: 500;
+}
+
+.valeur-categorie {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;   /* chiffres de même largeur : les nombres restent alignés */
+}
+
+/* Piste grise sur toute la largeur ; la barre colorée en occupe la part de la catégorie */
+.piste-barre {
+  grid-column: 2 / span 2;   /* sous le nom et le nombre */
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--couleur-bordure);
+}
+
+.barre-categorie {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;   /* bout arrondi, départ droit */
+  background: var(--couleur-categorie);
+}
+
+/* Graphique par semaine : une rangée de colonnes posées sur une même ligne de base */
+.graphique-semaines {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);   /* NB_SEMAINES dans app.js */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.graphique-semaines li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}
+
+/* Zone de hauteur fixe ; padding-top laisse la place au nombre de la plus haute colonne.
+   Les bordures du bas, mises bout à bout, forment la ligne de base du graphique. */
+.zone-colonne {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 114px;
+  padding-top: 18px;
+  border-bottom: 1px solid var(--couleur-bordure-forte);
+}
+
+.colonne-semaine {
+  position: relative;
+  width: min(24px, 60%);
+  border-radius: 4px 4px 0 0;   /* haut arrondi, pied droit sur la ligne de base */
+  background: var(--couleur-principale);
+}
+
+/* Le nombre est posé au-dessus de la colonne */
+.valeur-colonne {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 3px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.etiquette-colonne {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--couleur-texte-secondaire);
+  white-space: nowrap;
+}
+
+/* La semaine en cours est repérée par sa date en gras */
+.semaine-en-cours .etiquette-colonne {
+  font-weight: 600;
+  color: var(--couleur-texte);
+}
+
+@media (max-width: 420px) {
+  /* Sur petit téléphone, le bouton « Statistiques » ne garde que son icône,
+     pour laisser la place à « Ma position » sur la même ligne */
+  .actions-haut .bouton-statistiques {
+    flex: none;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .bouton-statistiques .icone {
+    margin-right: 0;
+  }
+
+  /* Texte masqué à l'écran mais lu par les lecteurs d'écran (comme .visuellement-cache) */
+  .bouton-statistiques .texte-bouton {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .fenetre-statistiques {
+    padding: 16px;
+  }
+
+  .chiffres-cles div {
+    padding: 8px 10px;
+  }
+
+  .chiffres-cles dd {
+    font-size: 20px;
   }
 }

@@ -22,6 +22,8 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Temps écoulé | Chaque fenêtre de signalement indique depuis combien de temps il a été publié, en 2D et en 3D ; l'affichage se rafraîchit chaque minute | `formaterTempsPublication`, `Intl.RelativeTimeFormat` |
 | Regroupement des marqueurs | Les signalements proches forment une bulle de la couleur de leur catégorie, avec leur nombre ; un clic sur la bulle zoome dessus | Plugin [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) : `L.markerClusterGroup`, `iconCreateFunction`, `zoomToShowLayer` |
 | Liste des signalements | Colonne « Signalements récents » : les signalements affichés, du plus récent au plus ancien, avec leur temps relatif ; un clic centre la carte et ouvre la fenêtre | DOM (`createElement`, `replaceChildren`), `<button>` accessible au clavier, `setView`, `zoomToShowLayer` |
+| Carte de chaleur | Case « Carte de chaleur » dans la boîte du fond de carte : là où les signalements se concentrent, la carte passe du jaune au rouge foncé ; elle suit les filtres, et sa légende s'affiche sous les boutons de zoom | Plugin [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) : `L.heatLayer`, `setLatLngs` ; couche superposée de `L.control.layers`, `overlayadd` / `overlayremove`, contrôle fait maison `L.control` + `onAdd` |
+| Statistiques | Bouton « Statistiques » de la barre du haut : fenêtre avec le total, les 7 et 30 derniers jours, la répartition par catégorie et un graphique des 8 dernières semaines ; les chiffres suivent le temps réel | `<dialog>`, `<dl>`, `filter`, `Intl.DateTimeFormat`, barres et colonnes en HTML/CSS (`style.width`, `style.height`) |
 | Échelle de distance | Barre en bas à gauche qui indique la distance réelle (« 200 m », « 1 km ») et s'ajuste au zoom | `L.control.scale` (`metric`, `imperial`, `maxWidth`) |
 | Choix du fond de carte | Boîte en haut à droite pour passer du plan à la vue satellite, avec le lien vers la vue 3D | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom`, `getContainer()` |
 | Vue 3D | Lien « Vue 3D » sous le choix du fond de carte : les signalements sur une carte inclinée, avec les bâtiments en volume, le choix plan ou satellite et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
@@ -99,6 +101,28 @@ Les images satellite n'existent que jusqu'au zoom 18 : l'option `maxNativeZoom: 
 
 Le lien **Vue 3D** est placé dans cette même boîte, sous Plan et Satellite : tous les réglages d'affichage de la carte sont réunis au même endroit. Il est ajouté à la liste du contrôle, récupérée avec `getContainer()`. Leaflet ne vide que les sous-listes des fonds quand il les met à jour : le lien n'est donc jamais effacé.
 
+## Comment fonctionne la carte de chaleur
+
+Les épingles montrent chaque signalement, mais pas les endroits où les problèmes **s'accumulent**. La carte de chaleur répond à cette question : chaque signalement ajoute de la « chaleur » autour de son emplacement, et là où plusieurs signalements sont proches, cette chaleur s'additionne. La couleur passe alors du jaune (un signalement isolé) au rouge foncé (une zone qui en cumule).
+
+- Elle est dessinée par le plugin **Leaflet.heat** (`L.heatLayer`) sur un `<canvas>`, sous les épingles. Les couleurs viennent de la constante `DEGRADE_CHALEUR` de `app.js`, qui sert aussi à dessiner la légende.
+- C'est une *couche superposée* du contrôle `L.control.layers` : une case à cocher sous Plan et Satellite, que l'on peut combiner avec n'importe quel fond.
+- Elle suit les filtres : `mettreAJourChaleur()` lui donne les emplacements des signalements visibles avec `setLatLngs()`, chaque fois que la liste et les compteurs sont mis à jour (chargement, filtre, nouveau signalement, temps réel).
+- Sa légende (« Faible » → « Forte ») est un contrôle Leaflet fait maison (`L.control` et sa méthode `onAdd`). Elle apparaît et disparaît avec la case, grâce aux événements `overlayadd` et `overlayremove` de la carte.
+- Réglages : `radius` et `blur` donnent la taille de la tache autour d'un signalement ; avec `max: 2`, deux signalements au même endroit suffisent pour le rouge foncé ; `maxZoom: 12` fait compter chaque signalement en entier dès que la ville entière est visible.
+- **Piège rencontré :** le contrôle de couches grise la case d'une couche dès que le zoom dépasse son option `maxZoom`. Pour Leaflet.heat, cette option a un autre sens : la case aurait été grisée au zoom de départ. La carte de chaleur est donc placée dans un groupe `L.layerGroup`, sans `maxZoom`, et c'est ce groupe que la case affiche ou masque.
+
+## Comment fonctionnent les statistiques
+
+Le bouton **Statistiques** de la barre du haut ouvre une fenêtre `<dialog>`, comme le formulaire. Son contenu est recalculé par `afficherStatistiques()` à chaque ouverture, puis à chaque nouveau signalement tant qu'elle reste ouverte : un signalement reçu en temps réel la met donc à jour aussitôt.
+
+- Les statistiques portent sur **tous** les signalements, même ceux des catégories décochées : elles décrivent le quartier, pas ce qui est affiché sur la carte.
+- **Chiffres clés** : le total, puis les signalements des 7 et des 30 derniers jours (comptés par `compterEntre()` à partir de `created_at`).
+- **Par catégorie** : une barre par catégorie, dans l'ordre des filtres et avec le même badge. Sa longueur est la part de la catégorie dans le total (`style.width` en pourcentage) ; le nombre est écrit à droite.
+- **Par semaine** : un graphique en colonnes des 8 dernières semaines (du lundi au dimanche, la semaine en cours à droite, sa date en gras). La semaine la plus chargée prend toute la hauteur, les autres sont proportionnelles (`style.height`). Le lundi de chaque semaine est calculé par `debutSemaine()`, et les semaines sont reculées avec `setDate()` plutôt qu'en millisecondes, pour rester justes lors des changements d'heure.
+- Les graphiques sont faits en HTML et CSS, sans bibliothèque. Chaque barre et chaque colonne a une infobulle au survol (`title`) et un texte caché pour les lecteurs d'écran (« Semaine du 16 novembre : 3 signalements »).
+- Sur petit téléphone, le bouton ne garde que son icône, et son nom reste lu par les lecteurs d'écran.
+
 ## Comment fonctionne la vue 3D
 
 Leaflet assemble des images plates (tuiles *raster*) : il ne fait que de la 2D. Pour montrer le quartier en 3D, la page `vue3d.html` utilise une deuxième bibliothèque, **MapLibre GL JS**, qui dessine la carte avec WebGL (la carte graphique) à partir de données *vectorielles*. Les tuiles viennent d'**OpenFreeMap** (style *Liberty*), gratuites et sans clé.
@@ -151,7 +175,7 @@ SafeMap/
 |---|---|
 | Abdelaali Kaina | Mise en place du dépôt et de la structure HTML/CSS ; carte Leaflet et choix de l'emplacement ; géolocalisation « Ma position » ; formulaire de signalement ; temps réel Supabase ; regroupement des marqueurs (Leaflet.markercluster) ; choix du fond de carte (plan ou satellite) ; limites de la carte ; échelle de distance ; liste des signalements ; vue 3D (MapLibre GL JS) ; mise en ligne sur GitHub Pages ; documentation |
 | Gilbrin Matheis | Ajustements mobile et accessibilité ; premiers filtres par catégorie ; connexion à Supabase (`spclient.js`) ; enregistrement des signalements (`signalement.js`) |
-| Gibert Kilyan | Marqueurs personnalisés par catégorie (`L.divIcon`) ; correction des filtres et des compteurs ; chargement et affichage des signalements enregistrés ; fiabilisation de l'enregistrement |
+| Gibert Kilyan | Marqueurs personnalisés par catégorie (`L.divIcon`) ; correction des filtres et des compteurs ; chargement et affichage des signalements enregistrés ; fiabilisation de l'enregistrement ; carte de chaleur (Leaflet.heat) ; fenêtre des statistiques |
 
 L'historique complet est visible dans les commits et les *pull requests* du dépôt.
 
@@ -166,6 +190,7 @@ L'historique complet est visible dans les commits et les *pull requests* du dép
 
 - [Leaflet](https://leafletjs.com) — bibliothèque de cartographie (licence BSD-2).
 - [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) — regroupement des marqueurs (licence MIT).
+- [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) — carte de chaleur (licence BSD-2).
 - Images satellite © [Esri](https://www.esri.com/) World Imagery (Maxar, Earthstar Geographics).
 - [MapLibre GL JS](https://maplibre.org) — carte 3D (licence BSD-3).
 - [OpenFreeMap](https://openfreemap.org) — tuiles vectorielles et bâtiments 3D (données © OpenStreetMap).
@@ -175,4 +200,4 @@ L'historique complet est visible dans les commits et les *pull requests* du dép
 
 ## Utilisation de l'IA
 
-Avec l'autorisation du professeur, un assistant d'IA (Claude) a été utilisé pour relire le code, le restructurer en sections commentées, aider à l'ajout du temps réel et rédiger cette documentation.
+Avec l'autorisation du professeur, un assistant d'IA (Claude) a été utilisé pour relire le code, le restructurer en sections commentées, aider à l'ajout du temps réel, de la carte de chaleur et des statistiques, et rédiger cette documentation.

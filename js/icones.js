@@ -43,7 +43,10 @@ const ICONES = {
     '<path d="m12 19-7-7 7-7M19 12H5"/>',
   // Lucide « plus » : point choisi pour un nouveau signalement
   nouveau:
-    '<path d="M5 12h14M12 5v14"/>'
+    '<path d="M5 12h14M12 5v14"/>',
+  // Lucide « chart-column » : graphique en colonnes, pour le bouton « Statistiques »
+  statistiques:
+    '<path d="M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3"/>'
 };
 
 // Ajoute la planche de symboles au tout début du <body>

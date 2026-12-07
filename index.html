@@ -33,6 +33,9 @@
     </div>
     <div class="actions-haut">
       <span id="mode" class="mode" data-etat="local" role="status" aria-live="polite">Mode local</span>
+      <!-- Ouvre la fenêtre des statistiques. Sur petit téléphone, seule l'icône reste visible
+           (voir section 13 de style.css) : le texte reste lu par les lecteurs d'écran -->
+      <button id="btn-statistiques" class="bouton contour bouton-statistiques" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-statistiques"></use></svg><span class="texte-bouton">Statistiques</span></button>
       <button id="btn-position" class="bouton contour" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-position"></use></svg>Ma position</button>
       <!-- Le lien « Vue 3D » est dans la boîte du fond de carte (voir app.js, section 4) -->
     </div>
@@ -124,6 +127,31 @@
     </form>
   </dialog>
 
+  <!-- Fenêtre des statistiques : elle s'ouvre avec le bouton « Statistiques » de la barre du haut.
+       Son contenu est créé par afficherStatistiques (app.js, section 13), à l'ouverture
+       puis à chaque nouveau signalement tant qu'elle reste ouverte. -->
+  <dialog id="fenetre-statistiques" class="fenetre fenetre-statistiques" aria-labelledby="titre-statistiques">
+    <div class="entete-section">
+      <h2 id="titre-statistiques">Statistiques</h2>
+      <button id="btn-fermer-statistiques" class="bouton-icone" type="button" aria-label="Fermer"><svg class="icone" aria-hidden="true"><use href="#ic-fermer"></use></svg></button>
+    </div>
+    <p class="sous-titre-statistiques">Tous les signalements, y compris ceux des catégories masquées.</p>
+
+    <!-- Chiffres clés : une liste de définitions (<dt> le libellé, <dd> le nombre) -->
+    <dl class="chiffres-cles">
+      <div><dt>Au total</dt><dd id="stat-total">0</dd></div>
+      <div><dt>7 derniers jours</dt><dd id="stat-semaine">0</dd></div>
+      <div><dt>30 derniers jours</dt><dd id="stat-mois">0</dd></div>
+    </dl>
+
+    <h3 id="titre-stat-categories">Par catégorie</h3>
+    <ul id="stat-categories" class="stat-categories" aria-labelledby="titre-stat-categories"></ul>
+
+    <h3 id="titre-stat-semaines">Par semaine</h3>
+    <!-- Graphique en colonnes fait en HTML et CSS : une colonne par semaine, du lundi au dimanche -->
+    <ol id="stat-semaines" class="graphique-semaines" aria-labelledby="titre-stat-semaines"></ol>
+  </dialog>
+
   <!-- Messages temporaires (succès, erreurs) annoncés aux lecteurs d'écran -->
   <div id="notification" class="notification" role="status" aria-live="polite" hidden></div>
 
@@ -132,9 +160,12 @@
     <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Données cartographiques © OpenStreetMap</a>
   </footer>
 
-  <!-- Bibliothèques externes (Leaflet, son plugin de regroupement, Supabase), chargées AVANT nos scripts -->
+  <!-- Bibliothèques externes (Leaflet, ses plugins de regroupement et de carte de chaleur, Supabase),
+       chargées AVANT nos scripts -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <!-- Leaflet.heat : la version « global » s'utilise avec une simple balise <script> et ajoute L.heatLayer -->
+  <script src="https://unpkg.com/leaflet.heat@1.0.1/dist/leaflet-heat-global.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Nos scripts : la connexion Supabase, l'enregistrement, puis l'application qui les utilise -->
   <script src="js/spclient.js"></script>

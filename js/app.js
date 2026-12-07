@@ -15,6 +15,8 @@
  *   9. Choix du fond de carte : plan ou satellite (L.control.layers), et lien vers la vue 3D
  *  10. Échelle de distance en bas de la carte (L.control.scale)
  *  11. Liste des signalements : un clic centre la carte sur le signalement
+ *  12. Carte de chaleur des signalements (plugin Leaflet.heat), qui suit les filtres
+ *  13. Statistiques : chiffres clés, répartition par catégorie et par semaine
  *
  * Les nouveaux signalements sont enregistrés dans Supabase (voir signalement.js).
  * Si Supabase n'est pas disponible, ils sont gardés pendant la visite seulement.
@@ -49,6 +51,14 @@ const DUREE_NOTIFICATION = 5000;
 
 // Distance maximale (en mètres) entre la position détectée et l'emplacement d'un signalement
 const DISTANCE_MAX = 20000;
+
+// Couleurs de la carte de chaleur, de la plus faible concentration (0) à la plus forte (1) :
+// du jaune au rouge foncé. Servent aussi à dessiner sa légende (voir section 4).
+const DEGRADE_CHALEUR = { 0.3: "#fde047", 0.6: "#f97316", 0.85: "#dc2626", 1: "#7f1d1d" };
+
+// Nombre de semaines du graphique « Par semaine » des statistiques
+const NB_SEMAINES = 8;
+const UN_JOUR = 86400000; // en millisecondes
 
 
 /* =========================================================================
@@ -86,7 +96,15 @@ const elements = {
   erreurFormulaire: document.querySelector("#erreur-formulaire"),
   notification:  document.querySelector("#notification"),
   listeSignalements: document.querySelector("#liste-signalements"),
-  listeVide:     document.querySelector("#liste-vide")
+  listeVide:     document.querySelector("#liste-vide"),
+  btnStatistiques: document.querySelector("#btn-statistiques"),
+  fenetreStatistiques: document.querySelector("#fenetre-statistiques"),
+  btnFermerStatistiques: document.querySelector("#btn-fermer-statistiques"),
+  statTotal:     document.querySelector("#stat-total"),
+  statSemaine:   document.querySelector("#stat-semaine"),
+  statMois:      document.querySelector("#stat-mois"),
+  statCategories: document.querySelector("#stat-categories"),
+  statSemaines:  document.querySelector("#stat-semaines")
 };
 
 const casesFiltres = Array.from(document.querySelectorAll(".filtres input[type='checkbox']"));
@@ -197,17 +215,88 @@ const fondSatellite = L.tileLayer(
 
 fondPlan.addTo(carte);
 
+// Carte de chaleur (plugin Leaflet.heat) : chaque signalement ajoute de la « chaleur »
+// autour de son emplacement. Là où les signalements se concentrent, la chaleur s'additionne
+// et la couleur passe du jaune au rouge foncé. Elle est dessinée sur un <canvas>, sous les épingles.
+// Elle commence vide : ses points sont donnés par mettreAJourChaleur (section 9), qui suit les filtres.
+// Si le plugin n'a pas pu être chargé, la carte de chaleur n'est simplement pas proposée.
+const coucheChaleur = typeof L.heatLayer === "function"
+  ? L.heatLayer([], {
+    radius: 25,                 // rayon de la chaleur autour d'un signalement, en pixels
+    blur: 20,                   // flou du bord : les zones voisines se fondent l'une dans l'autre
+    max: 2,                     // 2 signalements au même endroit suffisent pour le rouge foncé
+    maxZoom: 12,                // dès le zoom 12 (la ville entière), chaque signalement compte en entier ;
+                                // en dézoomant plus, sa chaleur est divisée par 2 à chaque niveau
+    gradient: DEGRADE_CHALEUR
+  })
+  : null;
+
+// Attention : le contrôle de couches (ci-dessous) grise la case d'une couche dès que le zoom
+// dépasse son option maxZoom. Pour Leaflet.heat, maxZoom a un autre sens (voir plus haut) :
+// la case serait grisée au zoom de départ. La carte de chaleur est donc placée dans un
+// groupe (L.layerGroup), qui n'a pas de maxZoom : c'est ce groupe que la case affiche ou masque.
+const groupeChaleur = coucheChaleur === null ? null : L.layerGroup([coucheChaleur]);
+
 // Contrôle de couches : une petite boîte en haut à droite pour choisir le fond de carte.
 // Les fonds sont des « couches de base » : un seul est affiché à la fois (boutons radio).
+// La carte de chaleur est une « couche superposée » : une case à cocher, sous les fonds.
 // Sur petit écran, la boîte reste repliée en icône pour ne pas cacher la carte.
 const petitEcran = typeof window.matchMedia === "function" &&
   window.matchMedia("(max-width: 850px)").matches;
 
 const controleFonds = L.control.layers(
   { "Plan": fondPlan, "Satellite": fondSatellite },
-  null,                                   // pas de couches superposées : les filtres s'en chargent
+  groupeChaleur === null ? null : { "Carte de chaleur": groupeChaleur },
   { position: "topright", collapsed: petitEcran }
 ).addTo(carte);
+
+// Légende de la carte de chaleur : un contrôle Leaflet fait maison (L.control + onAdd),
+// placé en haut à gauche sous les boutons de zoom. Elle n'apparaît que lorsque la case
+// « Carte de chaleur » est cochée (événements overlayadd et overlayremove de la carte).
+const legendeChaleur = L.control({ position: "topleft" });
+
+legendeChaleur.onAdd = function () {
+  const conteneur = L.DomUtil.create("div", "legende-chaleur");
+  // Sans cela, un clic sur la légende serait aussi un clic sur la carte (et poserait un point)
+  L.DomEvent.disableClickPropagation(conteneur);
+
+  const titre = document.createElement("strong");
+  titre.textContent = "Densité des signalements";
+
+  // Barre aux couleurs de DEGRADE_CHALEUR. Les positions sont triées : Object.keys place
+  // la clé « 1 » (un nombre entier) avant « 0.3 », « 0.6 »…
+  const arrets = Object.keys(DEGRADE_CHALEUR).sort(function (a, b) {
+    return a - b;
+  }).map(function (position) {
+    return DEGRADE_CHALEUR[position] + " " + Math.round(position * 100) + "%";
+  });
+  const barre = document.createElement("span");
+  barre.className = "barre-chaleur";
+  barre.style.background = "linear-gradient(to right, transparent, " + arrets.join(", ") + ")";
+
+  const bornes = document.createElement("span");
+  bornes.className = "bornes-chaleur";
+  const faible = document.createElement("span");
+  faible.textContent = "Faible";
+  const forte = document.createElement("span");
+  forte.textContent = "Forte";
+  bornes.append(faible, forte);
+
+  conteneur.append(titre, barre, bornes);
+  return conteneur;
+};
+
+carte.on("overlayadd", function (evenement) {
+  if (evenement.layer === groupeChaleur) {
+    legendeChaleur.addTo(carte);
+  }
+});
+
+carte.on("overlayremove", function (evenement) {
+  if (evenement.layer === groupeChaleur) {
+    legendeChaleur.remove();
+  }
+});
 
 // Lien « Vue 3D » placé dans la même boîte, sous Plan et Satellite : tous les
 // réglages d'affichage de la carte sont ainsi réunis au même endroit.
@@ -629,8 +718,26 @@ function mettreAJourCompteurs() {
   elements.compteurVisibles.textContent = visibles.length;
   elements.compteurFiltre.hidden = visibles.length === signalements.length;
 
-  // La liste suit les mêmes filtres que la carte et les compteurs
+  // La liste et la carte de chaleur suivent les mêmes filtres que la carte et les compteurs
   afficherListe(visibles);
+  mettreAJourChaleur(visibles);
+
+  // Fenêtre des statistiques ouverte : ses chiffres suivent les signalements reçus en temps réel
+  if (elements.fenetreStatistiques.open) {
+    afficherStatistiques();
+  }
+}
+
+// Donne à la carte de chaleur les emplacements des signalements visibles.
+// setLatLngs remplace tous ses points ; si la couche n'est pas affichée,
+// elle sera simplement dessinée avec ces points quand on cochera la case.
+function mettreAJourChaleur(visibles) {
+  if (coucheChaleur === null) {
+    return;
+  }
+  coucheChaleur.setLatLngs(visibles.map(function (signalement) {
+    return [signalement.lat, signalement.lng];
+  }));
 }
 
 // Affiche ou masque tout le groupe de couches d'une catégorie.
@@ -877,7 +984,170 @@ function voirSurLaCarte(signalement) {
 
 
 /* =========================================================================
- * 13. DÉMARRAGE
+ * 13. STATISTIQUES
+ * ========================================================================= */
+
+// Les statistiques portent sur TOUS les signalements, même ceux des catégories
+// décochées : elles décrivent le quartier, pas ce qui est affiché sur la carte.
+
+// Dates du graphique : courtes sous les colonnes (« 16/11 »), longues dans l'infobulle (« 16 novembre »)
+const formateurDateCourte = new Intl.DateTimeFormat("fr", { day: "2-digit", month: "2-digit" });
+const formateurDateLongue = new Intl.DateTimeFormat("fr", { day: "numeric", month: "long" });
+
+// « 0 signalement », « 1 signalement », « 3 signalements » (pluriel à partir de 2)
+function formaterNombreSignalements(nombre) {
+  return nombre + (nombre > 1 ? " signalements" : " signalement");
+}
+
+// Compte les signalements publiés à partir d'une date (incluse) et avant une autre (exclue).
+// Une date invalide donne NaN, et toute comparaison avec NaN est fausse : le signalement n'est pas compté.
+function compterEntre(debut, fin) {
+  return signalements.filter(function (signalement) {
+    const date = new Date(signalement.created_at);
+    return date >= debut && date < fin;
+  }).length;
+}
+
+// Lundi à 0 h de la semaine d'une date (heure locale).
+// getDay() donne 0 pour dimanche, 1 pour lundi… : (jour + 6) % 7 = nombre de jours depuis lundi.
+function debutSemaine(date) {
+  const debut = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  debut.setDate(debut.getDate() - (debut.getDay() + 6) % 7);
+  return debut;
+}
+
+// Recalcule tout le contenu de la fenêtre des statistiques.
+// Appelée à l'ouverture, puis par mettreAJourCompteurs() tant qu'elle est ouverte.
+function afficherStatistiques() {
+  const maintenant = new Date();
+  elements.statTotal.textContent = signalements.length;
+  // Pas de date de fin (Infinity) : l'horloge de la base peut avoir quelques secondes
+  // d'avance sur celle de l'appareil, et un signalement tout juste publié doit compter
+  elements.statSemaine.textContent = compterEntre(new Date(maintenant - 7 * UN_JOUR), Infinity);
+  elements.statMois.textContent = compterEntre(new Date(maintenant - 30 * UN_JOUR), Infinity);
+  afficherStatCategories();
+  afficherStatSemaines(maintenant);
+}
+
+// Une ligne par catégorie, dans l'ordre des filtres : badge, nom, nombre, puis une barre
+// dont la longueur est la part de la catégorie dans le total (barre pleine = 100 %).
+function afficherStatCategories() {
+  const total = signalements.length;
+  const lignes = Object.keys(CATEGORIES).map(function (categorie) {
+    const nombre = signalements.filter(function (signalement) {
+      return signalement.categorie === categorie;
+    }).length;
+    const part = total === 0 ? 0 : nombre / total * 100;
+
+    const ligne = document.createElement("li");
+    ligne.className = "ligne-categorie";
+    ligne.title = nombre + " sur " + total + " (" + Math.round(part) + " %)"; // infobulle au survol
+
+    const badge = document.createElement("span");
+    badge.className = "badge-categorie " + categorie;   // même badge que dans les filtres
+    badge.setAttribute("aria-hidden", "true");
+    badge.innerHTML = iconeSvg(categorie);   // code SVG constant de icones.js, aucun texte saisi
+
+    const nom = document.createElement("span");
+    nom.textContent = CATEGORIES[categorie].nom;
+
+    const valeur = document.createElement("span");
+    valeur.className = "valeur-categorie";
+    valeur.textContent = nombre;
+    // La part est lue par les lecteurs d'écran ; à l'écran, c'est la barre qui la montre
+    const partCachee = document.createElement("span");
+    partCachee.className = "visuellement-cache";
+    partCachee.textContent = " (" + Math.round(part) + " %)";
+    valeur.append(partCachee);
+
+    const piste = document.createElement("span");
+    piste.className = "piste-barre";
+    piste.setAttribute("aria-hidden", "true");
+    const barre = document.createElement("span");
+    barre.className = "barre-categorie " + categorie;   // la classe de catégorie donne la couleur
+    barre.style.width = part + "%";
+    piste.append(barre);
+
+    ligne.append(badge, nom, valeur, piste);
+    return ligne;
+  });
+  elements.statCategories.replaceChildren(...lignes);
+}
+
+// Graphique en colonnes : une colonne par semaine (du lundi au dimanche), les NB_SEMAINES
+// dernières, la semaine en cours à droite. La semaine la plus chargée prend toute la
+// hauteur, les autres sont proportionnelles. Le graphique est fait en HTML et CSS :
+// la hauteur de chaque colonne est donnée par style.height, en pourcentage.
+function afficherStatSemaines(maintenant) {
+  const debutCetteSemaine = debutSemaine(maintenant);
+  const semaines = [];
+  for (let i = NB_SEMAINES - 1; i >= 0; i--) {
+    // setDate (et non 7 × UN_JOUR) : reste juste lors des changements d'heure
+    const debut = new Date(debutCetteSemaine);
+    debut.setDate(debut.getDate() - 7 * i);
+    const fin = new Date(debut);
+    fin.setDate(fin.getDate() + 7);
+    semaines.push({ debut: debut, nombre: compterEntre(debut, fin), enCours: i === 0 });
+  }
+
+  // Au moins 1, pour ne pas diviser par 0 quand toutes les semaines sont vides
+  const maximum = Math.max(1, ...semaines.map(function (semaine) {
+    return semaine.nombre;
+  }));
+
+  const colonnes = semaines.map(function (semaine) {
+    const description = "Semaine du " + formateurDateLongue.format(semaine.debut) +
+      (semaine.enCours ? " (en cours)" : "") + " : " + formaterNombreSignalements(semaine.nombre);
+
+    const element = document.createElement("li");
+    element.title = description;   // infobulle au survol
+    if (semaine.enCours) {
+      element.className = "semaine-en-cours";
+    }
+
+    // Zone de hauteur fixe : la colonne y pousse depuis le bas, son nombre posé dessus
+    const zone = document.createElement("span");
+    zone.className = "zone-colonne";
+    zone.setAttribute("aria-hidden", "true");
+    const colonne = document.createElement("span");
+    colonne.className = "colonne-semaine";
+    colonne.style.height = (semaine.nombre / maximum * 100) + "%";
+    const valeur = document.createElement("span");
+    valeur.className = "valeur-colonne";
+    valeur.textContent = semaine.nombre > 0 ? semaine.nombre : "";   // pas de « 0 » sur une semaine vide
+    colonne.append(valeur);
+    zone.append(colonne);
+
+    const etiquette = document.createElement("span");
+    etiquette.className = "etiquette-colonne";
+    etiquette.setAttribute("aria-hidden", "true");
+    etiquette.textContent = formateurDateCourte.format(semaine.debut);
+
+    // Phrase complète pour les lecteurs d'écran (les éléments visibles sont masqués pour eux)
+    const texteCache = document.createElement("span");
+    texteCache.className = "visuellement-cache";
+    texteCache.textContent = description;
+
+    element.append(zone, etiquette, texteCache);
+    return element;
+  });
+  elements.statSemaines.replaceChildren(...colonnes);
+}
+
+// Le bouton « Statistiques » de la barre du haut calcule les chiffres puis ouvre la fenêtre.
+// Comme pour le formulaire, showModal() la place au premier plan et Échap la ferme.
+elements.btnStatistiques.addEventListener("click", function () {
+  afficherStatistiques();
+  elements.fenetreStatistiques.showModal();
+});
+
+elements.btnFermerStatistiques.addEventListener("click", function () {
+  elements.fenetreStatistiques.close();
+});
+
+
+/* =========================================================================
+ * 14. DÉMARRAGE
  * ========================================================================= */
 
 chargerSignalements();
