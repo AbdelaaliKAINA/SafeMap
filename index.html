@@ -27,31 +27,77 @@
     <div class="marque">
       <span class="logo" aria-hidden="true"><svg class="icone"><use href="#ic-logo"></use></svg></span>
       <div>
-        <strong>SafeMap</strong>
+        <!-- « Safe » en blanc, « Map » en vert menthe -->
+        <strong>Safe<span class="marque-accent">Map</span></strong>
         <small>Une carte pour améliorer notre quartier</small>
       </div>
     </div>
+    <!-- Titre du projet, à droite du logo (caché sur téléphone, voir style.css section 14) -->
+    <div class="titre-projet">
+      <strong>Cartographie collaborative de la sécurité et de la qualité de vie</strong>
+      <span><svg class="icone" aria-hidden="true"><use href="#ic-immeuble"></use></svg>Projet de recherche – Quartier Saguenay</span>
+    </div>
     <div class="actions-haut">
-      <span id="mode" class="mode" data-etat="local" role="status" aria-live="polite">Mode local</span>
-      <!-- Ouvre la fenêtre des statistiques. Sur petit téléphone, seule l'icône reste visible
-           (voir section 13 de style.css) : le texte reste lu par les lecteurs d'écran -->
-      <button id="btn-statistiques" class="bouton contour bouton-statistiques" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-statistiques"></use></svg><span class="texte-bouton">Statistiques</span></button>
-      <button id="btn-position" class="bouton contour" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-position"></use></svg>Ma position</button>
-      <!-- Le lien « Vue 3D » est dans la boîte du fond de carte (voir app.js, section 4) -->
+      <!-- Recherche : la loupe ouvre un champ qui filtre la liste et la carte (voir app.js, section 14) -->
+      <div class="recherche">
+        <input id="champ-recherche" class="champ-recherche" type="search" placeholder="Rechercher un signalement…"
+               aria-label="Rechercher un signalement" autocomplete="off" hidden>
+        <button id="btn-recherche" class="bouton-rond bouton-loupe" type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="champ-recherche">
+          <svg class="icone" aria-hidden="true"><use href="#ic-loupe"></use></svg>
+        </button>
+      </div>
+      <!-- Cloche : nombre de signalements reçus en direct depuis l'ouverture de la page.
+           Un clic remet le compteur à zéro et montre la liste (voir app.js, section 14) -->
+      <button id="btn-alertes" class="bouton-rond" type="button" aria-label="Nouveaux signalements reçus : 0">
+        <svg class="icone" aria-hidden="true"><use href="#ic-cloche"></use></svg>
+        <span id="nb-alertes" class="pastille-alertes" aria-hidden="true" hidden>0</span>
+      </button>
+      <!-- Menu rond : raccourcis vers les pages du projet -->
+      <div class="menu-profil">
+        <button id="btn-profil" class="bouton-profil" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="liste-profil">
+          <span class="avatar" aria-hidden="true">A</span>
+          <svg class="icone chevron" aria-hidden="true"><use href="#ic-chevron"></use></svg>
+        </button>
+        <ul id="liste-profil" class="liste-profil" hidden>
+          <li><button type="button" data-action="statistiques">Statistiques</button></li>
+          <li><a href="vue3d.html">Vue 3D</a></li>
+          <li><button type="button" data-action="a-propos">À propos du projet</button></li>
+          <li><a href="https://github.com/AbdelaaliKAINA/SafeMap" target="_blank" rel="noopener noreferrer">Code source (GitHub)</a></li>
+        </ul>
+      </div>
     </div>
   </header>
+
+  <div class="corps">
+  <!-- Menu de gauche : chaque entrée mène à une vraie partie du site -->
+  <nav class="menu-lateral" aria-label="Menu principal">
+    <a class="lien-menu actif" href="#carte" aria-current="page"><svg class="icone" aria-hidden="true"><use href="#ic-accueil"></use></svg>Carte interactive</a>
+    <a class="lien-menu" href="#titre-liste"><svg class="icone" aria-hidden="true"><use href="#ic-autre"></use></svg>Signalements</a>
+    <!-- Ouvre la fenêtre des statistiques (voir app.js, section 13) -->
+    <button id="btn-statistiques" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-barres"></use></svg>Statistiques</button>
+    <a class="lien-menu" href="vue3d.html"><svg class="icone" aria-hidden="true"><use href="#ic-couches"></use></svg>Analyse territoriale</a>
+    <button id="btn-a-propos" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-info"></use></svg>À propos du projet</button>
+    <!-- État de la connexion à Supabase : lu par les lecteurs d'écran, invisible à l'écran -->
+    <span id="mode" class="mode visuellement-cache" data-etat="local" role="status" aria-live="polite">Mode local</span>
+    <!-- Décor : montagnes et sapins du Saguenay, en bas du menu -->
+    <span class="decor-menu" aria-hidden="true"></span>
+  </nav>
 
   <main id="contenu" class="disposition">
     <!-- Colonne latérale : présentation, filtres et liste des signalements -->
     <aside class="colonne">
       <section class="panneau intro" aria-labelledby="titre-intro">
-        <h1 id="titre-intro">Signalements citoyens</h1>
-        <p>Activez « Ma position », choisissez un lieu sur la carte (20 km au maximum), puis « Faire un signalement ».</p>
+        <h1 id="titre-intro"><svg class="icone" aria-hidden="true"><use href="#ic-citoyens"></use></svg>Signalements citoyens</h1>
+        <p>Contribuez à un quartier plus sûr en signalant un problème (ex. voirie, éclairage, sécurité, autre).</p>
+        <!-- Lance le signalement : demande la position si besoin, puis ouvre le formulaire (voir app.js, section 14) -->
+        <button id="btn-signaler" class="bouton principal bouton-signaler" type="button">
+          <svg class="icone" aria-hidden="true"><use href="#ic-ajouter"></use></svg>Faire un signalement
+        </button>
       </section>
 
       <section class="panneau" aria-labelledby="titre-filtres">
         <div class="entete-section">
-          <h2 id="titre-filtres">Filtres</h2>
+          <h2 id="titre-filtres"><svg class="icone" aria-hidden="true"><use href="#ic-filtre"></use></svg>Filtres</h2>
           <button id="btn-tout-afficher" class="bouton-texte" type="button">Tout afficher</button>
         </div>
         <fieldset class="filtres">
@@ -71,11 +117,10 @@
       <!-- Liste des signalements affichés : un clic centre la carte dessus (voir app.js) -->
       <section class="panneau panneau-liste" aria-labelledby="titre-liste">
         <div class="entete-section">
-          <h2 id="titre-liste">Signalements récents</h2>
-          <!-- Compteur : le total est toujours affiché (« 3 signalements ») ; quand des catégories
-               sont décochées, le nombre affiché le précède (« 2 sur 3 signalements »).
-               Voir mettreAJourCompteurs dans app.js -->
-          <p class="compteur-liste"><span id="compteur-filtre" hidden><span id="compteur-visibles">0</span> sur </span><span id="compteur-total">0 signalement</span></p>
+          <h2 id="titre-liste"><svg class="icone" aria-hidden="true"><use href="#ic-horloge"></use></svg>Signalements récents</h2>
+          <!-- Compteur rond : le total (« 3 ») ; quand des catégories sont décochées ou pendant
+               une recherche, le nombre affiché le précède (« 2 sur 3 »). Voir mettreAJourCompteurs dans app.js -->
+          <p class="compteur-liste"><span id="compteur-filtre" hidden><span id="compteur-visibles">0</span> sur </span><span id="compteur-total">0</span><span class="visuellement-cache"> signalements</span></p>
         </div>
         <p id="liste-vide" class="aide">Aucun signalement à afficher.</p>
         <ul id="liste-signalements" class="liste-signalements"></ul>
@@ -86,11 +131,16 @@
     <section class="zone-carte" aria-labelledby="titre-carte">
       <h2 id="titre-carte" class="visuellement-cache">Carte interactive des signalements</h2>
       <div id="carte" role="region" aria-label="Carte des signalements de Saguenay" tabindex="0"></div>
+      <!-- « Ma position » : placé sous les boutons de zoom par app.js (section 14) -->
+      <button id="btn-position" class="bouton-carte" type="button" title="Ma position">
+        <svg class="icone" aria-hidden="true"><use href="#ic-position"></use></svg><span class="visuellement-cache">Ma position</span>
+      </button>
       <!-- Bulle d'aide : son texte dépend de la position (voir afficherAideEmplacement dans app.js),
            elle est masquée dès qu'un emplacement est choisi (voir choisirEndroit) -->
       <div id="aide-carte" class="aide-carte">Activez « Ma position » pour pouvoir signaler un problème</div>
     </section>
   </main>
+  </div>
 
   <!-- Fenêtre du formulaire : elle s'ouvre avec le bouton « Faire un signalement »
        de la bulle du point choisi sur la carte (voir ouvrirFormulaire dans app.js) -->
@@ -152,13 +202,22 @@
     <ol id="stat-semaines" class="graphique-semaines" aria-labelledby="titre-stat-semaines"></ol>
   </dialog>
 
+  <!-- Fenêtre « À propos du projet » (voir app.js, section 14) -->
+  <dialog id="fenetre-a-propos" class="fenetre" aria-labelledby="titre-a-propos">
+    <div class="entete-section">
+      <h2 id="titre-a-propos">À propos du projet</h2>
+      <button id="btn-fermer-a-propos" class="bouton-icone" type="button" aria-label="Fermer"><svg class="icone" aria-hidden="true"><use href="#ic-fermer"></use></svg></button>
+    </div>
+    <p>SafeMap est une carte collaborative : chacun peut y signaler un problème de son quartier (voirie, éclairage, sécurité, autre), et tout le monde le voit en direct.</p>
+    <p><strong>Équipe :</strong> Abdelaali Kaina, Gilbrin Matheis, Gibert Kilyan.<br>
+      Projet libre du cours 8WEB101 (UQAC, automne 2026).</p>
+    <p><strong>Technologies :</strong> Leaflet.js (carte 2D, regroupement, carte de chaleur), MapLibre GL JS (vue 3D), Supabase (base de données et temps réel).</p>
+    <p>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>.
+      Code source sur <a href="https://github.com/AbdelaaliKAINA/SafeMap" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+  </dialog>
+
   <!-- Messages temporaires (succès, erreurs) annoncés aux lecteurs d'écran -->
   <div id="notification" class="notification" role="status" aria-live="polite" hidden></div>
-
-  <footer>
-    SafeMap · Projet libre 8WEB101 (UQAC) ·
-    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Données cartographiques © OpenStreetMap</a>
-  </footer>
 
   <!-- Bibliothèques externes (Leaflet, ses plugins de regroupement et de carte de chaleur, Supabase),
        chargées AVANT nos scripts -->
