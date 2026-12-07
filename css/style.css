@@ -2162,3 +2162,166 @@ body {
 .fenetre p strong {
   color: var(--couleur-texte);
 }
+
+/* Vue 3D : même barre du haut, sans le titre du projet */
+.vue3d .barre-haut {
+  justify-content: space-between;
+}
+
+.vue3d .barre-haut .actions-haut .mode {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--couleur-texte-sur-marine);
+}
+
+/* Tablette : on garde le menu, mais le titre du projet est plus petit */
+@media (max-width: 1200px) {
+  .titre-projet strong {
+    font-size: 17px;
+  }
+
+  .titre-projet span {
+    font-size: 15px;
+  }
+
+  .barre-haut .marque strong {
+    font-size: 32px;
+  }
+}
+
+/* Téléphone : barre compacte, menu en bandeau horizontal, carte puis colonne */
+@media (max-width: 850px) {
+  :root {
+    --hauteur-barre: 72px;
+  }
+
+  .barre-haut {
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--couleur-marine);
+  }
+
+  .barre-haut .logo,
+  .barre-haut .logo .icone {
+    width: 36px;
+    height: 36px;
+  }
+
+  .barre-haut .marque strong {
+    font-size: 26px;
+  }
+
+  .titre-projet {
+    display: none;
+  }
+
+  /* Sur téléphone, le champ de recherche passe sous la barre, sur toute la largeur */
+  .champ-recherche:not([hidden]) {
+    position: absolute;
+    top: 100%;
+    left: 12px;
+    right: 12px;
+    z-index: 1100;
+    width: auto;
+    background: var(--couleur-marine);
+  }
+
+  .barre-haut .actions-haut {
+    gap: 6px;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 17px;
+  }
+
+  .bouton-rond {
+    width: 40px;
+    height: 40px;
+  }
+
+  .bouton-rond .icone {
+    width: 22px;
+    height: 22px;
+  }
+
+  .bouton-profil .chevron {
+    display: none;
+  }
+
+  /* La cloche reste à droite (annule « width: 100% » de la section 11) */
+  .barre-haut .actions-haut {
+    width: auto;
+    margin-left: auto;
+  }
+
+  .corps {
+    display: block;
+    height: auto;
+  }
+
+  .menu-lateral {
+    flex-direction: row;
+    gap: 4px;
+    padding: 6px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .lien-menu {
+    flex: none;
+    width: auto;
+    margin: 0;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--rayon);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .decor-menu {
+    display: none;
+  }
+
+  .disposition {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 12px 24px;
+    border-top-left-radius: 0;
+  }
+
+  .zone-carte {
+    height: 60vh;
+    min-height: 380px;
+  }
+
+  .panneau h1,
+  .panneau h2 {
+    font-size: 18px;
+  }
+
+  .intro p {
+    font-size: 15px;
+  }
+
+  .leaflet-control-layers label,
+  .leaflet-control-layers .lien-vue-3d {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  /* Sur téléphone, les onglets n'affichent que leur icône (sauf « 3D », déjà court).
+     Le nom reste dans le texte de l'étiquette, lu par les lecteurs d'écran. */
+  .leaflet-control-layers label span span {
+    font-size: 0;
+  }
+
+  .leaflet-control-layers label span span::before {
+    width: 19px;
+    height: 19px;
+    margin-right: 0;
+  }
+}
