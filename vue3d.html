@@ -39,11 +39,12 @@
     <!-- MapLibre dessine la carte 3D dans cette div -->
     <div id="carte-3d" role="region" aria-label="Carte 3D des signalements"></div>
 
-    <!-- Aide : comment incliner et faire pivoter la carte -->
+    <!-- Aide : comment incliner et faire pivoter la carte.
+         Une seule des deux consignes s'affiche, selon la souris ou le doigt (voir style.css) -->
     <div class="aide-3d">
       <strong>Vue 3D</strong>
-      <span>Incliner ou pivoter : clic droit + glisser (ou Ctrl + glisser).</span>
-      <span>Sur téléphone : glisser avec deux doigts.</span>
+      <span class="aide-souris">Incliner ou pivoter : clic droit + glisser (ou Ctrl + glisser).</span>
+      <span class="aide-tactile">Incliner ou pivoter : glisser avec deux doigts.</span>
       <span>Pour ajouter un signalement, revenez à la carte 2D.</span>
 
       <!-- Choix du fond de carte, comme sur la carte 2D -->

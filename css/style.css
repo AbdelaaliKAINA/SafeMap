@@ -40,6 +40,7 @@
   --ombre-legere: 0 1px 2px rgba(16, 24, 40, 0.06);
   --ombre-moyenne: 0 4px 12px rgba(16, 24, 40, 0.1);
   --ombre-forte: 0 16px 40px rgba(16, 24, 40, 0.2);
+  --halo-focus: 0 0 0 3px rgba(8, 123, 115, 0.18);   /* halo vert autour d'un champ actif */
 
   --hauteur-barre: 60px;
   --hauteur-pied: 35px;
@@ -335,6 +336,34 @@ textarea {
   min-height: 92px;
 }
 
+/* Liste déroulante redessinée : la flèche du navigateur (très fine sur Safari) est
+   remplacée par un chevron (Lucide « chevron-down »), pour le même rendu partout.
+   Sa couleur est écrite en dur (%23667085 = #667085) : une variable CSS ne passe pas dans une image. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+select:hover,
+textarea:hover {
+  border-color: var(--couleur-neutre);
+}
+
+/* Champ actif : bordure verte et halo léger, à la place du contour des boutons.
+   Le contour transparent reste visible en mode « contraste élevé » de Windows. */
+select:focus,
+textarea:focus {
+  border-color: var(--couleur-principale);
+  outline: 2px solid transparent;
+  box-shadow: var(--halo-focus);
+}
+
 .compte-caracteres {
   margin: 4px 0 0;
   text-align: right;
@@ -372,6 +401,18 @@ textarea {
 /* Voile sombre derrière la fenêtre : le reste de la page est inactif */
 .fenetre::backdrop {
   background: rgba(16, 24, 40, 0.45);
+}
+
+/* Apparition douce de la fenêtre (coupée si l'appareil demande moins d'animations, section 11) */
+.fenetre[open] {
+  animation: apparition-fenetre 160ms ease-out;
+}
+
+@keyframes apparition-fenetre {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
 }
 
 .fenetre h2 {
@@ -824,9 +865,8 @@ footer {
 }
 
 /* 10. Accessibilité ------------------------------------------------------- */
-/* Contour de focus fin mais bien visible (couleur de la marque sur fond clair) */
-select:focus,
-textarea:focus,
+/* Contour de focus fin mais bien visible (couleur de la marque sur fond clair).
+   Les champs du formulaire ont leur propre style de focus (section 6). */
 button:focus-visible,
 input:focus-visible,
 a:focus-visible {
@@ -899,11 +939,6 @@ a:focus-visible {
     max-height: 340px;
   }
 
-  /* Sur écran tactile, les boutons de la barre retrouvent 44 px de haut */
-  .actions-haut .bouton {
-    min-height: 44px;
-  }
-
   .aide-carte {
     font-size: 11px;
   }
@@ -940,12 +975,28 @@ a:focus-visible {
   }
 }
 
+/* Écrans tactiles (téléphone, tablette), quelle que soit leur largeur */
+@media (pointer: coarse) {
+  /* Cibles d'au moins 44 px pour le doigt */
+  .actions-haut .bouton,
+  .filtres label {
+    min-height: 44px;
+  }
+
+  /* En dessous de 16 px, iOS agrandit toute la page quand on touche un champ */
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 
@@ -958,16 +1009,26 @@ a.bouton {
   text-decoration: none;
 }
 
-/* La carte 3D occupe toute la hauteur entre la barre du haut et le pied de page */
-.disposition-3d {
-  position: relative;
-  height: calc(100vh - var(--hauteur-barre) - var(--hauteur-pied));
-  min-height: 450px;
+/* Page 3D en colonne : la carte remplit tout l'espace entre la barre du haut et le
+   pied de page, même quand la barre passe sur deux lignes (téléphone).
+   100dvh = hauteur visible réelle sur mobile ; 100vh reste pour les anciens navigateurs. */
+body.vue3d {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
+.disposition-3d {
+  position: relative;
+  flex: 1;
+  min-height: 380px;
+}
+
+/* Position absolue : la carte prend toute la place de .disposition-3d */
 #carte-3d {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   background: var(--couleur-fond);
 }
 
@@ -1027,6 +1088,19 @@ a.bouton {
   font-size: 14px;
 }
 
+/* Une seule consigne selon l'appareil : souris (pointer: fine) ou doigt (pointer: coarse) */
+@media (pointer: coarse) {
+  .aide-souris {
+    display: none;
+  }
+}
+
+@media (pointer: fine) {
+  .aide-tactile {
+    display: none;
+  }
+}
+
 /* Choix du fond de carte dans la vue 3D (Plan / Satellite) */
 .choix-fond {
   display: flex;
@@ -1072,13 +1146,9 @@ a.bouton {
 }
 
 @media (max-width: 850px) {
-  .disposition-3d {
-    height: 75vh;
-    min-height: 380px;
-  }
-
+  /* L'aide s'élargit, mais laisse libres les boutons de zoom de MapLibre (en haut à droite) */
   .aide-3d {
-    right: 12px;
+    right: 54px;
     max-width: none;
     font-size: 11px;
   }

@@ -26,7 +26,7 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Choix du fond de carte | Boîte en haut à droite pour passer du plan à la vue satellite, avec le lien vers la vue 3D | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom`, `getContainer()` |
 | Vue 3D | Lien « Vue 3D » sous le choix du fond de carte : les signalements sur une carte inclinée, avec les bâtiments en volume, le choix plan ou satellite et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
 | Validation et erreurs | Données invalides ignorées, mode local de secours, formulaire conservé si l'envoi échoue | `try` / `catch` / `finally`, `async` / `await` |
-| Adaptation et accessibilité | Ordinateur et téléphone, navigation au clavier, messages lus par les lecteurs d'écran | `@media`, lien d'évitement, `aria-live` |
+| Adaptation et accessibilité | Ordinateur et téléphone, navigation au clavier, messages lus par les lecteurs d'écran ; sur écran tactile, cibles de 44 px, champs en 16 px (pas de zoom iOS) et consignes de la vue 3D adaptées au doigt | `@media`, `@media (pointer: coarse)`, lien d'évitement, `aria-live` |
 
 ## Lancer le site
 
