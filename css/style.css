@@ -4,6 +4,7 @@
  *            5. Panneaux  6. Formulaire  7. Boutons  8. Carte
  *            9. Notification et pied de page  10. Accessibilité  11. Adaptation mobile
  *            12. Vue 3D (page vue3d.html)  13. Carte de chaleur et statistiques
+ *            14. Thème « tableau de bord » (barre marine, menu de gauche, cartes)
  * ========================================================================= */
 
 /* 1. Variables (charte graphique) ---------------------------------------- */
@@ -1377,4 +1378,161 @@ body.vue3d {
   .chiffres-cles dd {
     font-size: 20px;
   }
+}
+
+
+/* 14. Thème « tableau de bord » ------------------------------------------
+   Barre du haut bleu marine, menu de gauche, panneaux en cartes blanches et
+   carte aux coins arrondis. Cette section vient en dernier : elle remplace
+   l'apparence des sections précédentes sans toucher à leur fonctionnement. */
+
+:root {
+  --couleur-marine: #0d2238;          /* barre du haut et menu de gauche */
+  --couleur-marine-claire: #12304d;
+  --couleur-texte-sur-marine: #d7e3ef;
+  --couleur-menthe: #3cc9a5;          /* logo et « Map » */
+  --couleur-page: #f2f5f8;            /* fond de la zone de contenu */
+  --couleur-case: var(--couleur-principale);   /* cases à cocher des filtres */
+  --hauteur-barre: 112px;
+}
+
+body {
+  background: var(--couleur-marine);
+}
+
+/* Barre du haut : bleu marine, avec la silhouette de la ville et d'un pont
+   suspendu (dessin SVG très léger, placé à droite du titre) */
+.barre-haut {
+  position: relative;
+  justify-content: flex-start;
+  gap: 32px;
+  padding: 0 32px 0 44px;
+  border-bottom: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='112' fill='%2338a3b5' fill-opacity='0.2' stroke='%2338a3b5' stroke-opacity='0.4'%3E%3Cg stroke='none'%3E%3Cpath d='M0 112V84h14V70h10v14h12V60h18v52zM60 112V66h16V50h8v-8h6v8h8v62zM104 112V74h12V58h14v54zM136 112V44h10v-8h8v8h10v68zM170 112V70h16V54h12v58zM204 112V80h20V64h10v48z'/%3E%3C/g%3E%3Cpath d='M250 96h310' stroke-width='3'/%3E%3Cpath d='M300 96V28M300 28v68M470 96V28' stroke-width='5'/%3E%3Cpath d='M240 70Q300 26 300 28Q385 96 470 28Q470 26 560 72' fill='none' stroke-width='2'/%3E%3Cpath d='M318 42v54M336 54v42M354 64v32M372 72v24M390 76v20M408 72v24M426 64v32M444 54v42M490 38v58M510 48v48M530 58v38M280 42v54M262 56v40' stroke-width='1'/%3E%3C/svg%3E")
+      right 230px bottom no-repeat,
+    linear-gradient(180deg, var(--couleur-marine-claire), var(--couleur-marine));
+  color: white;
+}
+
+.barre-haut .logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 0;
+  background: transparent;
+  color: #3cc9a5;   /* vert menthe du logo */
+}
+
+.barre-haut .logo .icone {
+  width: 60px;
+  height: 60px;
+  stroke-width: 1.7;
+}
+
+.barre-haut .logo {
+  width: 64px;
+  height: 64px;
+}
+
+.barre-haut .marque {
+  gap: 12px;
+}
+
+.barre-haut .marque strong {
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: white;
+}
+
+/* « Map » en vert menthe, comme le logo */
+.marque-accent {
+  color: var(--couleur-menthe);
+}
+
+/* Le slogan reste pour les lecteurs d'écran, la barre montre le titre du projet */
+.barre-haut .marque small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+/* Titre du projet, séparé du logo par un trait vertical */
+.titre-projet {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 24px;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.titre-projet strong {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.titre-projet span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  color: var(--couleur-texte-sur-marine);
+}
+
+.titre-projet span .icone {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.barre-haut .actions-haut {
+  margin-left: auto;
+}
+
+/* Boutons ronds de la barre (loupe, cloche) ; la cloche a une pastille rouge */
+.bouton-rond {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: white;
+}
+
+.bouton-rond:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.bouton-rond .icone {
+  width: 28px;
+  height: 28px;
+}
+
+/* La loupe est entourée d'un cercle */
+.bouton-loupe {
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+
+.pastille-alertes {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 2px solid var(--couleur-marine);
+  border-radius: 999px;
+  background: #ef4444;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
 }
