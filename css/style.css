@@ -8,27 +8,46 @@
 
 /* 1. Variables (charte graphique) ---------------------------------------- */
 :root {
+  /* Couleur de la marque : réservée aux actions principales et aux accents */
   --couleur-principale: #087b73;
   --couleur-principale-foncee: #06655f;
-  --couleur-texte: #172d36;
-  --couleur-texte-secondaire: #5a6c71;
-  --couleur-fond: #edf3f3;
-  --couleur-fond-clair: #f3f7f7;
-  --couleur-bordure: #dce7e7;
-  --couleur-danger: #a32939;
-  --couleur-focus: #80cfc4;
 
-  --couleur-voirie: #e67e22;
-  --couleur-eclairage: #f1c40f;
-  --couleur-securite: #c0392b;
-  --couleur-autre: #2980b9;
+  /* Gris neutres : texte, fonds et bordures */
+  --couleur-texte: #101828;
+  --couleur-texte-secondaire: #667085;
+  --couleur-fond: #f5f6f8;          /* fond de la page */
+  --couleur-surface: #ffffff;       /* panneaux, fenêtres et contrôles */
+  --couleur-fond-clair: #f9fafb;    /* zones discrètes et survols */
+  --couleur-bordure: #e4e7ec;
+  --couleur-bordure-forte: #d0d5dd; /* champs et boutons contour */
+  --couleur-danger: #b42318;
+  --couleur-danger-claire: #fef3f2;
+  --couleur-focus: var(--couleur-principale);
 
-  --rayon: 9px;
-  --hauteur-barre: 78px;
+  /* Points de couleur de l'état de la connexion (voir .mode) */
+  --couleur-succes: #12b76a;
+  --couleur-alerte: #f79009;
+  --couleur-neutre: #98a2b3;
+
+  --couleur-voirie: #e8710a;
+  --couleur-eclairage: #eab308;
+  --couleur-securite: #d92d20;
+  --couleur-autre: #2e6fdb;
+
+  /* Coins arrondis et ombres : peu de valeurs, toujours les mêmes */
+  --rayon: 8px;
+  --rayon-grand: 12px;
+  --ombre-legere: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --ombre-moyenne: 0 4px 12px rgba(16, 24, 40, 0.1);
+  --ombre-forte: 0 16px 40px rgba(16, 24, 40, 0.2);
+  --halo-focus: 0 0 0 3px rgba(8, 123, 115, 0.18);   /* halo vert autour d'un champ actif */
+
+  --hauteur-barre: 60px;
   --hauteur-pied: 35px;
 
+  /* Police Inter, chargée depuis Google Fonts (voir le <head> des pages) */
   font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--couleur-texte);
   background: var(--couleur-fond);
 }
@@ -69,6 +88,14 @@ body {
   margin: 0;
   min-width: 280px;
   line-height: 1.4;
+  -webkit-font-smoothing: antialiased;   /* texte plus fin sur macOS */
+}
+
+/* Titres un peu moins gras et plus serrés : plus nets */
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 button,
@@ -94,83 +121,142 @@ a {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 12px 26px;
-  background: white;
+  padding: 0 20px;
+  background: var(--couleur-surface);
   border-bottom: 1px solid var(--couleur-bordure);
 }
 
 .marque {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .logo {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--rayon);
   background: var(--couleur-principale);
   color: white;
 }
 
 .logo .icone {
-  width: 26px;
-  height: 26px;
+  width: 19px;
+  height: 19px;
 }
 
 .marque strong {
   display: block;
-  font-size: 23px;
-  letter-spacing: -0.6px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .marque small {
   display: block;
+  font-size: 12px;
   color: var(--couleur-texte-secondaire);
 }
 
 .actions-haut {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+
+/* Boutons de la barre plus bas que les autres (44 px reviennent sur mobile, section 11).
+   inline-flex aligne de la même façon un <button> et un lien <a class="bouton">. */
+.actions-haut .bouton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 12px;
+  text-decoration: none;
+}
+
+/* État de la connexion (« Synchronisé », « Mode local »…) : une pastille avec un point.
+   L'attribut data-etat est mis à jour par afficherMode() dans app.js et vue3d.js. */
+.mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 999px;
+  background: var(--couleur-fond-clair);
+  color: var(--couleur-texte-secondaire);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.mode::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--couleur-neutre);   /* gris : mode local ou chargement */
+}
+
+.mode[data-etat="partage"]::before {
+  background: var(--couleur-succes);   /* vert : connecté à Supabase */
+}
+
+.mode[data-etat="secours"]::before {
+  background: var(--couleur-alerte);   /* orange : Supabase ne répond pas, ou 3D impossible */
 }
 
 /* 4. Disposition : colonne latérale + carte ------------------------------- */
 .disposition {
   display: grid;
-  grid-template-columns: minmax(330px, 390px) minmax(0, 1fr);
+  grid-template-columns: minmax(320px, 360px) minmax(0, 1fr);
   height: calc(100vh - var(--hauteur-barre) - var(--hauteur-pied));
   min-height: 550px;
 }
 
+/* Colonne à plat : des sections séparées par un trait, sans cartes ni ombres.
+   En colonne flexible, la liste des signalements prend la hauteur restante. */
 .colonne {
-  padding: 17px;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
-  background: var(--couleur-fond-clair);
+  background: var(--couleur-surface);
   border-right: 1px solid var(--couleur-bordure);
   overscroll-behavior: contain;
 }
 
-/* 5. Panneaux ------------------------------------------------------------- */
+/* Barres de défilement masquées dans la colonne et la liste : on peut toujours
+   faire défiler (molette, pavé tactile, doigt, clavier), mais sans la barre grise */
+.colonne,
+.liste-signalements {
+  scrollbar-width: none;   /* Firefox, Chrome et Edge récents */
+}
+
+.colonne::-webkit-scrollbar,
+.liste-signalements::-webkit-scrollbar {
+  display: none;           /* Safari et anciennes versions de Chrome */
+}
+
+/* 5. Panneaux (sections de la colonne) ------------------------------------ */
 .panneau {
-  margin-bottom: 14px;
-  padding: 18px;
-  background: white;
-  border: 1px solid #dfe9e9;
-  border-radius: 14px;
-  box-shadow: 0 3px 12px rgba(23, 52, 60, 0.04);
+  padding: 20px;
+  border-bottom: 1px solid var(--couleur-bordure);
 }
 
 .panneau h1 {
-  margin: 0 0 9px;
-  font-size: 23px;
+  margin: 0 0 6px;
+  font-size: 18px;
 }
 
+/* Titres de section discrets : petites capitales grises */
 .panneau h2 {
-  margin: 0 0 15px;
-  font-size: 17px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--couleur-texte-secondaire);
 }
 
 .panneau p {
@@ -182,27 +268,43 @@ a {
   margin: 0;
 }
 
-.compteurs {
+/* Compteur de la liste : petite pastille à droite du titre « Signalements récents ».
+   tabular-nums donne la même largeur à tous les chiffres : la pastille ne bouge pas
+   quand le nombre change. */
+.compteur-liste {
+  margin: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--couleur-fond);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Avec de grands nombres (« 128 sur 1 250 signalements »), le compteur passe
+   sous le titre au lieu de couper le titre en deux lignes */
+.panneau-liste .entete-section {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.panneau-liste h2 {
+  white-space: nowrap;
+}
+
+/* Section de la liste : elle occupe la hauteur restante de la colonne,
+   et la liste défile à l'intérieur (voir .liste-signalements) */
+.panneau-liste {
   display: flex;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.compteurs > div {
   flex: 1;
-  padding: 12px;
-  border-radius: 10px;
-  background: #f0f7f5;
+  flex-direction: column;
+  min-height: 220px;
+  border-bottom: 0;
 }
 
-.compteurs strong {
-  display: block;
-  font-size: 24px;
-  color: var(--couleur-principale);
-}
-
-.compteurs small {
-  color: #58726e;
+.panneau .entete-section {
+  margin-bottom: 6px;
 }
 
 /* 6. Formulaire ----------------------------------------------------------- */
@@ -210,17 +312,18 @@ label {
   display: block;
   margin: 12px 0 7px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 select,
 textarea {
   width: 100%;
-  padding: 11px;
-  border: 1px solid #cbd9d9;
+  padding: 10px 12px;
+  border: 1px solid var(--couleur-bordure-forte);
   border-radius: var(--rayon);
-  background: white;
+  background: var(--couleur-surface);
   color: var(--couleur-texte);
+  box-shadow: var(--ombre-legere);
   min-height: 44px;
 }
 
@@ -229,17 +332,48 @@ textarea {
   min-height: 92px;
 }
 
+/* Liste déroulante redessinée : la flèche du navigateur (très fine sur Safari) est
+   remplacée par un chevron (Lucide « chevron-down »), pour le même rendu partout.
+   Sa couleur est écrite en dur (%23667085 = #667085) : une variable CSS ne passe pas dans une image. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+select:hover,
+textarea:hover {
+  border-color: var(--couleur-neutre);
+}
+
+/* Champ actif : bordure verte et halo léger, à la place du contour des boutons.
+   Le contour transparent reste visible en mode « contraste élevé » de Windows. */
+select:focus,
+textarea:focus {
+  border-color: var(--couleur-principale);
+  outline: 2px solid transparent;
+  box-shadow: var(--halo-focus);
+}
+
 .compte-caracteres {
   margin: 4px 0 0;
   text-align: right;
   font-size: 12px;
+  color: var(--couleur-texte-secondaire);
 }
 
 .aide {
   padding: 11px;
+  border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
-  background: #eff7f7;
+  background: var(--couleur-fond-clair);
   font-size: 12px;
+  color: var(--couleur-texte-secondaire);
 }
 
 .actions-formulaire {
@@ -248,12 +382,62 @@ textarea {
   gap: 8px;
 }
 
+/* Fenêtre du formulaire (élément <dialog>, voir ouvrirFormulaire dans app.js).
+   showModal() la place au-dessus de tout, carte et notification comprises. */
+.fenetre {
+  width: min(440px, calc(100% - 32px));
+  padding: 18px 22px 22px;
+  border: 0;
+  border-radius: var(--rayon-grand);
+  background: var(--couleur-surface);
+  box-shadow: var(--ombre-forte);
+  color: var(--couleur-texte);
+}
+
+/* Voile sombre derrière la fenêtre : le reste de la page est inactif */
+.fenetre::backdrop {
+  background: rgba(16, 24, 40, 0.45);
+}
+
+/* Apparition douce de la fenêtre (coupée si l'appareil demande moins d'animations, section 11) */
+.fenetre[open] {
+  animation: apparition-fenetre 160ms ease-out;
+}
+
+@keyframes apparition-fenetre {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.fenetre h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.fenetre .actions-formulaire .bouton {
+  flex: 1;   /* le bouton « Publier » prend toute la largeur */
+}
+
+/* Message d'erreur du formulaire, lu aussitôt par les lecteurs d'écran (role="alert") */
+.erreur-formulaire {
+  margin: 0 0 14px;
+  padding: 11px;
+  border-radius: var(--rayon);
+  background: var(--couleur-danger-claire);
+  color: var(--couleur-danger);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* 7. Boutons -------------------------------------------------------------- */
 .bouton {
-  padding: 11px 14px;
-  border: 1px solid #bdd1d1;
+  padding: 10px 14px;
+  border: 1px solid var(--couleur-bordure-forte);
   border-radius: var(--rayon);
-  font-weight: 700;
+  box-shadow: var(--ombre-legere);
+  font-weight: 600;
 }
 
 /* Icône placée avant le texte d'un bouton (ex. « Ma position ») */
@@ -277,19 +461,14 @@ textarea {
   background: var(--couleur-principale-foncee);
 }
 
+/* Bouton secondaire : texte gris foncé, le vert reste réservé au bouton principal */
 .contour {
-  background: white;
-  color: var(--couleur-principale);
+  background: var(--couleur-surface);
+  color: var(--couleur-texte);
 }
 
 .contour:hover {
-  background: #eff7f7;
-}
-
-.mode {
-  color: var(--couleur-texte-secondaire);
-  font-size: 13px;
-  font-weight: 650;
+  background: var(--couleur-fond-clair);
 }
 
 .entete-section {
@@ -309,14 +488,37 @@ textarea {
   border: 0;
   background: transparent;
   color: var(--couleur-principale);
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bouton-texte:hover {
   text-decoration: underline;
 }
 
+/* Bouton qui ne contient qu'une icône (ex. fermer la fenêtre) : son nom est dans aria-label */
+.bouton-icone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rayon);
+  background: transparent;
+  color: var(--couleur-texte-secondaire);
+}
+
+.bouton-icone:hover {
+  background: var(--couleur-fond-clair);
+  color: var(--couleur-texte);
+}
+
+/* Marge négative : le fond de survol des lignes dépasse un peu, le texte reste aligné */
 .filtres {
   display: grid;
-  gap: 4px;
-  margin: 0;
+  gap: 2px;
+  margin: 0 -8px;
   padding: 0;
   border: 0;
 }
@@ -324,16 +526,23 @@ textarea {
 .filtres label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: 10px;
+  min-height: 40px;
   margin: 0;
-  padding: 4px 0;
+  padding: 4px 8px;
+  border-radius: var(--rayon);
   font-weight: 500;
+  cursor: pointer;
+}
+
+.filtres label:hover {
+  background: var(--couleur-fond-clair);
 }
 
 .filtres input {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
   accent-color: var(--couleur-principale);
 }
 
@@ -341,17 +550,17 @@ textarea {
 .badge-categorie {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--couleur-categorie);
   color: var(--couleur-sur-categorie);
 }
 
 .badge-categorie .icone {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 
 /* Catégorie masquée : le badge s'efface pour montrer qu'elle n'est plus sur la carte */
@@ -388,9 +597,10 @@ textarea {
   transform: translateX(-50%);
   max-width: 90%;
   padding: 10px 15px;
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.13);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  box-shadow: var(--ombre-moyenne);
   font-size: 13px;
   text-align: center;
   pointer-events: none; /* les clics traversent jusqu'à la carte */
@@ -424,6 +634,13 @@ textarea {
   height: 16px;
 }
 
+/* Point choisi pour un nouveau signalement (voir iconeEmplacement dans app.js) :
+   même épingle que les signalements, à la couleur du site, avec un « + » */
+.choisi {
+  --couleur-categorie: var(--couleur-principale);
+  --couleur-sur-categorie: white;
+}
+
 /* Bulles de regroupement (plugin Leaflet.markercluster, voir creerGroupe dans app.js).
    Elles reprennent la couleur de leur catégorie grâce à --couleur-categorie. */
 .grappe {
@@ -443,16 +660,41 @@ textarea {
 /* Les marqueurs sont atteignables au clavier (Tab) : on montre le focus */
 .marqueur:focus-visible,
 .grappe:focus-visible {
-  outline: 3px solid var(--couleur-focus);
+  outline: 2px solid var(--couleur-focus);
   outline-offset: 2px;
   border-radius: 50%;
 }
 
-/* Contrôle du fond de carte (L.control.layers) : même police et mêmes coins que le site */
-.leaflet-control-layers {
-  border: 0;
+/* Les textes de la carte (bulles, attributions, contrôles) utilisent la police du site */
+.leaflet-container {
+  font-family: inherit;
+}
+
+/* Bulles d'information Leaflet : mêmes coins et même ombre que les fenêtres du site */
+.leaflet-popup-content-wrapper {
+  border-radius: var(--rayon-grand);
+  box-shadow: var(--ombre-moyenne);
+}
+
+/* Contrôles Leaflet (zoom, fond de carte) : mêmes bordures, coins et ombre que le site.
+   « .leaflet-touch » est ajouté par Leaflet sur les écrans tactiles : on le reprend
+   pour passer devant sa bordure grise épaisse. */
+.leaflet-bar,
+.leaflet-touch .leaflet-bar,
+.leaflet-control-layers,
+.leaflet-touch .leaflet-control-layers {
+  overflow: hidden;   /* les boutons de zoom suivent les coins arrondis */
+  border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--ombre-moyenne);
+}
+
+.leaflet-bar a {
+  color: var(--couleur-texte);
+}
+
+/* Contrôle du fond de carte (L.control.layers) : même police que le site */
+.leaflet-control-layers {
   font-family: inherit;
   font-size: 13px;
 }
@@ -466,7 +708,7 @@ textarea {
   align-items: center;
   gap: 6px;
   margin: 3px 0;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -480,16 +722,28 @@ textarea {
   display: block;
   margin-top: 8px;
   padding: 6px 10px;
-  border: 1px solid #bdd1d1;
+  border: 1px solid var(--couleur-bordure-forte);
   border-radius: var(--rayon);
-  color: var(--couleur-principale);
-  font-weight: 700;
+  color: var(--couleur-texte);
+  font-weight: 600;
   text-align: center;
   text-decoration: none;
 }
 
 .leaflet-control-layers .lien-vue-3d:hover {
-  background: #eff7f7;
+  background: var(--couleur-fond-clair);
+}
+
+/* Bulle du point choisi, avec le bouton « Faire un signalement » (voir creerContenuEmplacement dans app.js) */
+.bulle-emplacement {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+
+.bulle-emplacement p {
+  margin: 0;   /* annule la marge des paragraphes des bulles Leaflet */
+  color: var(--couleur-texte-secondaire);
 }
 
 /* Échelle de distance (L.control.scale) : lisible sur le plan comme sur le satellite */
@@ -503,28 +757,37 @@ textarea {
   font-weight: 600;
 }
 
-/* Liste des signalements récents (colonne de gauche) */
+/* Liste des signalements récents (colonne de gauche).
+   Sur ordinateur, elle prend la hauteur restante de la colonne et défile seule. */
 .liste-signalements {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 8px;
-  max-height: 340px;       /* au-delà, la liste défile */
-  margin: 0;
+  min-height: 0;
+  margin: 0 -8px;          /* comme les filtres : le fond de survol dépasse un peu */
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
+/* Un trait fin entre deux signalements */
+.liste-signalements li + li {
+  border-top: 1px solid var(--couleur-bordure);
+}
+
+/* Une ligne par signalement : point de couleur, catégorie et temps sur la
+   première ligne, description en dessous (deux lignes au maximum) */
 .fiche-signalement {
   display: grid;
-  grid-template-columns: 10px 1fr;   /* pastille de couleur, puis le texte */
+  grid-template-columns: 8px 1fr auto;
   column-gap: 10px;
+  row-gap: 3px;
   align-items: center;
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--couleur-bordure);
+  padding: 10px 8px;
+  border: 0;
   border-radius: var(--rayon);
-  background: white;
+  background: transparent;
   color: var(--couleur-texte);
   font: inherit;
   text-align: left;
@@ -533,21 +796,23 @@ textarea {
 
 .fiche-signalement:hover,
 .fiche-signalement:focus-visible {
-  border-color: var(--couleur-principale);
   background: var(--couleur-fond-clair);
 }
 
 .fiche-signalement .pastille {
-  grid-row: 1 / span 3;   /* la pastille occupe la hauteur des trois lignes */
-  align-self: stretch;
-  width: 6px;
-  height: auto;
-  border-radius: 3px;
+  width: 8px;
+  height: 8px;
+  flex: none;
+}
+
+.fiche-signalement strong {
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .fiche-description {
   display: -webkit-box;
-  margin-top: 2px;
+  grid-column: 2 / span 2;   /* sous la catégorie et le temps */
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;   /* deux lignes au maximum, puis « … » */
@@ -557,8 +822,12 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* Le temps (« il y a 5 minutes ») se place à droite de la catégorie */
 .fiche-signalement .temps-publication {
-  margin-top: 4px;
+  grid-row: 1;
+  grid-column: 3;
+  margin: 0;
+  white-space: nowrap;
 }
 
 /* 9. Notification et pied de page --------------------------------------- */
@@ -568,34 +837,36 @@ textarea {
   right: 24px;
   bottom: 35px;
   max-width: 360px;
-  padding: 13px 18px;
-  border-radius: 10px;
-  background: #193b41;
+  padding: 12px 16px;
+  border-radius: var(--rayon);
+  background: var(--couleur-texte);
   color: white;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--ombre-forte);
+  font-size: 13px;
 }
 
 footer {
   height: var(--hauteur-pied);
   padding: 9px 20px;
-  background: white;
-  color: #64797b;
+  background: var(--couleur-surface);
+  border-top: 1px solid var(--couleur-bordure);
+  color: var(--couleur-texte-secondaire);
   font-size: 12px;
   text-align: center;
 }
 
 #carte:focus-visible {
-  outline: 3px solid var(--couleur-focus);
-  outline-offset: -3px;
+  outline: 2px solid var(--couleur-focus);
+  outline-offset: -2px;
 }
 
 /* 10. Accessibilité ------------------------------------------------------- */
-select:focus,
-textarea:focus,
+/* Contour de focus fin mais bien visible (couleur de la marque sur fond clair).
+   Les champs du formulaire ont leur propre style de focus (section 6). */
 button:focus-visible,
 input:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--couleur-focus);
+  outline: 2px solid var(--couleur-focus);
   outline-offset: 2px;
 }
 
@@ -605,7 +876,7 @@ a:focus-visible {
   left: -9999px;
   z-index: 2000;
   padding: 12px;
-  background: white;
+  background: var(--couleur-surface);
 }
 
 .lien-evitement:focus {
@@ -657,7 +928,11 @@ a:focus-visible {
     order: 2;
     overflow: visible;
     border-right: 0;
-    padding: 12px;
+  }
+
+  /* La colonne n'a plus de hauteur fixe : la liste garde sa propre limite */
+  .liste-signalements {
+    max-height: 340px;
   }
 
   .aide-carte {
@@ -675,17 +950,8 @@ a:focus-visible {
     font-size: 14px;
   }
 
-  .logo {
-    width: 40px;
-    height: 40px;
-  }
-
-  .marque strong {
-    font-size: 20px;
-  }
-
   .panneau {
-    padding: 15px;
+    padding: 16px;
   }
 
   .actions-haut {
@@ -705,12 +971,28 @@ a:focus-visible {
   }
 }
 
+/* Écrans tactiles (téléphone, tablette), quelle que soit leur largeur */
+@media (pointer: coarse) {
+  /* Cibles d'au moins 44 px pour le doigt */
+  .actions-haut .bouton,
+  .filtres label {
+    min-height: 44px;
+  }
+
+  /* En dessous de 16 px, iOS agrandit toute la page quand on touche un champ */
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 
@@ -723,16 +1005,26 @@ a.bouton {
   text-decoration: none;
 }
 
-/* La carte 3D occupe toute la hauteur entre la barre du haut et le pied de page */
-.disposition-3d {
-  position: relative;
-  height: calc(100vh - var(--hauteur-barre) - var(--hauteur-pied));
-  min-height: 450px;
+/* Page 3D en colonne : la carte remplit tout l'espace entre la barre du haut et le
+   pied de page, même quand la barre passe sur deux lignes (téléphone).
+   100dvh = hauteur visible réelle sur mobile ; 100vh reste pour les anciens navigateurs. */
+body.vue3d {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
+.disposition-3d {
+  position: relative;
+  flex: 1;
+  min-height: 380px;
+}
+
+/* Position absolue : la carte prend toute la place de .disposition-3d */
 #carte-3d {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   background: var(--couleur-fond);
 }
 
@@ -743,9 +1035,15 @@ a.bouton {
   cursor: pointer;
 }
 
-/* Fenêtres d'information MapLibre : même police que le site */
+/* Textes de la carte 3D (bulles, attributions) : même police que le site */
+.maplibregl-map {
+  font-family: inherit;
+}
+
+/* Fenêtres d'information MapLibre : mêmes coins et même ombre que le site */
 .maplibregl-popup-content {
-  border-radius: 10px;
+  border-radius: var(--rayon-grand);
+  box-shadow: var(--ombre-moyenne);
   font-family: inherit;
   font-size: 14px;
 }
@@ -773,9 +1071,10 @@ a.bouton {
   gap: 3px;
   max-width: 280px;
   padding: 10px 14px;
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.13);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  box-shadow: var(--ombre-moyenne);
   font-size: 12px;
   color: var(--couleur-texte-secondaire);
 }
@@ -783,6 +1082,19 @@ a.bouton {
 .aide-3d strong {
   color: var(--couleur-texte);
   font-size: 14px;
+}
+
+/* Une seule consigne selon l'appareil : souris (pointer: fine) ou doigt (pointer: coarse) */
+@media (pointer: coarse) {
+  .aide-souris {
+    display: none;
+  }
+}
+
+@media (pointer: fine) {
+  .aide-tactile {
+    display: none;
+  }
 }
 
 /* Choix du fond de carte dans la vue 3D (Plan / Satellite) */
@@ -799,7 +1111,7 @@ a.bouton {
   float: left;          /* place la légende sur la même ligne que les boutons */
   margin-right: 4px;
   padding: 0;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--couleur-texte);
 }
 
@@ -830,13 +1142,9 @@ a.bouton {
 }
 
 @media (max-width: 850px) {
-  .disposition-3d {
-    height: 75vh;
-    min-height: 380px;
-  }
-
+  /* L'aide s'élargit, mais laisse libres les boutons de zoom de MapLibre (en haut à droite) */
   .aide-3d {
-    right: 12px;
+    right: 54px;
     max-width: none;
     font-size: 11px;
   }

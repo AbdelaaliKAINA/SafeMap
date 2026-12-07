@@ -8,6 +8,10 @@
   <!-- Icône de l'onglet : le logo de SafeMap -->
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
+  <!-- Police Inter (Google Fonts) : même texte net sur tous les appareils -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <!-- Feuille de style de MapLibre GL JS (bibliothèque de cartes 3D, utilisée seulement sur cette page) -->
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <!-- Notre feuille de style (partagée avec la carte 2D) -->
@@ -25,8 +29,8 @@
       </div>
     </div>
     <div class="actions-haut">
-      <span id="mode" class="mode" role="status" aria-live="polite">Chargement…</span>
-      <a class="bouton contour" href="index.html">← Carte 2D</a>
+      <span id="mode" class="mode" data-etat="chargement" role="status" aria-live="polite">Chargement…</span>
+      <a class="bouton contour" href="index.html"><svg class="icone" aria-hidden="true"><use href="#ic-retour"></use></svg>Carte 2D</a>
     </div>
   </header>
 
@@ -35,11 +39,12 @@
     <!-- MapLibre dessine la carte 3D dans cette div -->
     <div id="carte-3d" role="region" aria-label="Carte 3D des signalements"></div>
 
-    <!-- Aide : comment incliner et faire pivoter la carte -->
+    <!-- Aide : comment incliner et faire pivoter la carte.
+         Une seule des deux consignes s'affiche, selon la souris ou le doigt (voir style.css) -->
     <div class="aide-3d">
       <strong>Vue 3D</strong>
-      <span>Incliner ou pivoter : clic droit + glisser (ou Ctrl + glisser).</span>
-      <span>Sur téléphone : glisser avec deux doigts.</span>
+      <span class="aide-souris">Incliner ou pivoter : clic droit + glisser (ou Ctrl + glisser).</span>
+      <span class="aide-tactile">Incliner ou pivoter : glisser avec deux doigts.</span>
       <span>Pour ajouter un signalement, revenez à la carte 2D.</span>
 
       <!-- Choix du fond de carte, comme sur la carte 2D -->
