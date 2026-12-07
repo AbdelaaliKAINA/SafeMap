@@ -17,8 +17,8 @@
  *  11. Liste des signalements : un clic centre la carte sur le signalement
  *  12. Carte de chaleur des signalements (plugin Leaflet.heat), qui suit les filtres
  *  13. Statistiques : chiffres clés, répartition par catégorie et par semaine
- *  14. Interface : bouton « Faire un signalement », cloche des nouveaux signalements
- *      et fenêtre « À propos du projet »
+ *  14. Interface : bouton « Faire un signalement », recherche (loupe), cloche des
+ *      nouveaux signalements, menu rond et fenêtre « À propos du projet »
  *
  * Les nouveaux signalements sont enregistrés dans Supabase (voir signalement.js).
  * Si Supabase n'est pas disponible, ils sont gardés pendant la visite seulement.
@@ -74,6 +74,7 @@ let cerclePosition = null;      // Cercle de précision de la géolocalisation
 let positionUtilisateur = null; // Position détectée par « Ma position » (L.LatLng), null tant qu'elle n'est pas activée
 let minuterieNotification = null;
 const marqueursParId = new Map(); // id d'un signalement → son marqueur (sert à la liste)
+let texteRecherche = "";          // texte de la loupe (sans accents, en minuscules) ; "" = pas de recherche
 
 
 /* =========================================================================
@@ -716,9 +717,12 @@ function mettreAJourCompteurs() {
     })
   );
   const visibles = signalements.filter(function (signalement) {
-    return categoriesVisibles.has(signalement.categorie);
+    return categoriesVisibles.has(signalement.categorie) && correspondRecherche(signalement);
   });
   elements.compteurVisibles.textContent = visibles.length;
+
+  // La recherche masque aussi, sur la carte, les épingles qui ne correspondent pas
+  synchroniserMarqueursRecherche();
   elements.compteurFiltre.hidden = visibles.length === signalements.length;
 
   // La liste et la carte de chaleur suivent les mêmes filtres que la carte et les compteurs
@@ -937,6 +941,8 @@ function afficherListe(visibles) {
   elements.listeVide.hidden = plusRecentsDabord.length > 0;
   if (signalements.length === 0) {
     elements.listeVide.textContent = "Aucun signalement à afficher.";
+  } else if (texteRecherche !== "") {
+    elements.listeVide.textContent = "Aucun signalement ne correspond à la recherche.";
   } else {
     elements.listeVide.textContent = "Aucun signalement dans les catégories cochées.";
   }
@@ -1188,6 +1194,72 @@ document.querySelector("#btn-signaler").addEventListener("click", function () {
   ouvrirFormulaire();
 });
 
+// Recherche (loupe) : compare le texte saisi à la catégorie et à la description.
+// Les accents et les majuscules sont ignorés (« eclairage » trouve « Éclairage »).
+function normaliserTexte(texte) {
+  return texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function correspondRecherche(signalement) {
+  if (texteRecherche === "") {
+    return true;
+  }
+  return normaliserTexte(CATEGORIES[signalement.categorie].nom + " " + signalement.description)
+    .includes(texteRecherche);
+}
+
+// Ajoute ou retire chaque épingle de son groupe selon la recherche.
+// Le groupe de la catégorie, lui, reste géré par les filtres (section 9).
+function synchroniserMarqueursRecherche() {
+  signalements.forEach(function (signalement) {
+    const marqueur = marqueursParId.get(signalement.id);
+    const groupe = groupesCategories[signalement.categorie];
+    if (!marqueur) {
+      return;
+    }
+    const doitEtreVisible = correspondRecherche(signalement);
+    if (doitEtreVisible && !groupe.hasLayer(marqueur)) {
+      groupe.addLayer(marqueur);
+    } else if (!doitEtreVisible && groupe.hasLayer(marqueur)) {
+      groupe.removeLayer(marqueur);
+    }
+  });
+}
+
+const champRecherche = document.querySelector("#champ-recherche");
+const btnRecherche = document.querySelector("#btn-recherche");
+
+function fermerRecherche() {
+  champRecherche.value = "";
+  texteRecherche = "";
+  champRecherche.hidden = true;
+  btnRecherche.setAttribute("aria-expanded", "false");
+  mettreAJourCompteurs();
+}
+
+// La loupe ouvre le champ ; un second clic le referme et efface la recherche
+btnRecherche.addEventListener("click", function () {
+  if (champRecherche.hidden) {
+    champRecherche.hidden = false;
+    btnRecherche.setAttribute("aria-expanded", "true");
+    champRecherche.focus();
+  } else {
+    fermerRecherche();
+  }
+});
+
+champRecherche.addEventListener("input", function () {
+  texteRecherche = normaliserTexte(champRecherche.value.trim());
+  mettreAJourCompteurs();
+});
+
+champRecherche.addEventListener("keydown", function (evenement) {
+  if (evenement.key === "Escape") {
+    fermerRecherche();
+    btnRecherche.focus();
+  }
+});
+
 // Cloche : nombre de signalements reçus en direct (temps réel) depuis l'ouverture de la page
 let nombreAlertes = 0;
 const btnAlertes = document.querySelector("#btn-alertes");
@@ -1221,6 +1293,45 @@ function ouvrirAPropos() {
 document.querySelector("#btn-a-propos").addEventListener("click", ouvrirAPropos);
 document.querySelector("#btn-fermer-a-propos").addEventListener("click", function () {
   fenetreAPropos.close();
+});
+
+// Menu rond de la barre du haut : il s'ouvre et se ferme au clic, se ferme avec
+// Échap ou un clic ailleurs, et ses boutons ouvrent les fenêtres du site
+const btnProfil = document.querySelector("#btn-profil");
+const listeProfil = document.querySelector("#liste-profil");
+
+function basculerMenuProfil(ouvrir) {
+  listeProfil.hidden = !ouvrir;
+  btnProfil.setAttribute("aria-expanded", String(ouvrir));
+}
+
+btnProfil.addEventListener("click", function (evenement) {
+  evenement.stopPropagation();   // sinon le clic sur la page refermerait le menu aussitôt
+  basculerMenuProfil(listeProfil.hidden);
+});
+
+document.addEventListener("click", function (evenement) {
+  if (!listeProfil.hidden && !listeProfil.contains(evenement.target)) {
+    basculerMenuProfil(false);
+  }
+});
+
+document.addEventListener("keydown", function (evenement) {
+  if (evenement.key === "Escape" && !listeProfil.hidden) {
+    basculerMenuProfil(false);
+    btnProfil.focus();
+  }
+});
+
+listeProfil.querySelectorAll("button[data-action]").forEach(function (bouton) {
+  bouton.addEventListener("click", function () {
+    basculerMenuProfil(false);
+    if (bouton.dataset.action === "statistiques") {
+      elements.btnStatistiques.click();   // même chemin que l'entrée « Statistiques » du menu de gauche
+    } else {
+      ouvrirAPropos();
+    }
+  });
 });
 
 
