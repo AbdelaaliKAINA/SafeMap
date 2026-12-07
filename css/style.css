@@ -2070,3 +2070,95 @@ body {
   font-size: 16px;
   font-weight: 500;
 }
+
+/* Bulle du point choisi : titre avec une épingle, texte gris, grand bouton vert */
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 42, 67, 0.18);
+}
+
+.bulle-emplacement {
+  gap: 8px;
+  min-width: 230px;
+  text-align: left;
+}
+
+.bulle-emplacement strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+
+.bulle-emplacement strong::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a8 8 0 0 0-8 8c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0C14.5 20.2 20 15 20 10a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a8 8 0 0 0-8 8c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0C14.5 20.2 20 15 20 10a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.bulle-emplacement p {
+  font-size: 14px;
+}
+
+.bulle-emplacement .bouton {
+  min-height: 46px;
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+/* Point choisi : un anneau vert sous l'épingle marque l'endroit exact */
+.marqueur.choisi::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 34px;
+  width: 24px;
+  height: 14px;
+  border: 3px solid var(--couleur-principale);
+  border-radius: 50%;
+  box-sizing: border-box;
+  z-index: -1;
+}
+
+/* Attribution (Leaflet, OpenStreetMap) dans une petite carte blanche arrondie */
+.leaflet-container .leaflet-control-attribution {
+  margin: 0 10px 10px 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 8px rgba(15, 42, 67, 0.12);
+  font-size: 14px;
+}
+
+/* Croix de la bulle plus grande et plus foncée */
+.leaflet-container a.leaflet-popup-close-button {
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  color: var(--couleur-texte);
+  font-size: 24px;
+  line-height: 28px;
+}
+
+/* Échelle de distance : encadrée, comme sur la maquette */
+.leaflet-control-scale-line {
+  padding: 2px 8px;
+  border-width: 2px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Fenêtre « À propos du projet » */
+.fenetre p {
+  line-height: 1.6;
+  color: var(--couleur-texte-secondaire);
+}
+
+.fenetre p strong {
+  color: var(--couleur-texte);
+}
