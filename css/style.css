@@ -176,7 +176,7 @@ a {
   text-decoration: none;
 }
 
-/* État de la connexion (« Mode partagé », « Mode local »…) : une pastille avec un point.
+/* État de la connexion (« Synchronisé », « Mode local »…) : une pastille avec un point.
    L'attribut data-etat est mis à jour par afficherMode() dans app.js et vue3d.js. */
 .mode {
   display: inline-flex;
@@ -268,33 +268,29 @@ a {
   margin: 0;
 }
 
-/* Compteurs : deux chiffres côte à côte dans un même cadre, séparés par un trait */
-.compteurs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: 16px;
-  border: 1px solid var(--couleur-bordure);
-  border-radius: var(--rayon);
-}
-
-.compteurs > div {
-  padding: 10px 14px;
-}
-
-.compteurs > div + div {
-  border-left: 1px solid var(--couleur-bordure);
-}
-
-.compteurs strong {
-  display: block;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--couleur-texte);
-}
-
-.compteurs small {
+/* Compteur de la liste : petite pastille à droite du titre « Signalements récents ».
+   tabular-nums donne la même largeur à tous les chiffres : la pastille ne bouge pas
+   quand le nombre change. */
+.compteur-liste {
+  margin: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--couleur-fond);
   font-size: 12px;
-  color: var(--couleur-texte-secondaire);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Avec de grands nombres (« 128 sur 1 250 signalements »), le compteur passe
+   sous le titre au lieu de couper le titre en deux lignes */
+.panneau-liste .entete-section {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.panneau-liste h2 {
+  white-space: nowrap;
 }
 
 /* Section de la liste : elle occupe la hauteur restante de la colonne,

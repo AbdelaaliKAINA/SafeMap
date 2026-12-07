@@ -13,10 +13,10 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 |---|---|---|
 | Carte | Centrée sur l'UQAC, déplacement et zoom | `L.map`, `L.tileLayer` |
 | Choix de l'emplacement | Clic sur la carte, épingle verte « + » déplaçable, bulle d'aide ; possible seulement une fois la position activée, et à 20 km au maximum de celle-ci | `carte.on("click")`, `L.divIcon`, `draggable`, `dragend`, `zIndexOffset`, `carte.distance()` |
-| « Ma position » | Géolocalisation, cercle de précision, zone autorisée de 20 km en pointillés, gestion du refus et du retrait de l'autorisation | `carte.locate()`, `locationfound`, `locationerror`, `L.circle`, `navigator.permissions` |
+| « Ma position » | Géolocalisation, cercle de précision, gestion du refus et du retrait de l'autorisation | `carte.locate()`, `locationfound`, `locationerror`, `L.circle`, `navigator.permissions` |
 | Formulaire de signalement | Le bouton « Faire un signalement » de la bulle du point ouvre une fenêtre : catégorie, description (5 à 500 caractères), validation, erreurs affichées dans la fenêtre | `<dialog>`, `showModal()`, `<form>`, `preventDefault()`, `bindPopup`, `textContent` |
 | Marqueurs colorés | Une épingle de couleur et un symbole par catégorie | `L.divIcon`, `iconAnchor`, `popupAnchor` |
-| Filtres et compteurs | Afficher ou masquer une catégorie, « Tout afficher », total et signalements affichés | un `L.layerGroup` par catégorie, `addTo` / `removeLayer` |
+| Filtres et compteurs | Afficher ou masquer une catégorie, « Tout afficher », compteur à côté du titre de la liste (« 3 signalements », ou « 2 sur 3 signalements » quand des catégories sont masquées) | un `L.layerGroup` par catégorie, `addTo` / `removeLayer` |
 | Sauvegarde partagée | Signalements enregistrés dans Supabase et rechargés à l'ouverture du site | `supabase-js` : `insert`, `select`, `order` |
 | Temps réel | Un signalement publié par une autre personne apparaît sans recharger la page | Supabase Realtime : `channel`, `postgres_changes` |
 | Temps écoulé | Chaque fenêtre de signalement indique depuis combien de temps il a été publié, en 2D et en 3D ; l'affichage se rafraîchit chaque minute | `formaterTempsPublication`, `Intl.RelativeTimeFormat` |
@@ -40,7 +40,7 @@ L'indicateur en haut à droite montre l'état de la connexion, avec un point de 
 
 | Indicateur | Point | Signification |
 |---|---|---|
-| Mode partagé · Supabase | vert | Les signalements sont chargés, enregistrés et reçus en temps réel |
+| Synchronisé | vert | Les signalements sont chargés, enregistrés et reçus en temps réel |
 | Mode local (secours) | orange | Supabase ne répond pas : la carte fonctionne, mais les signalements ne sont pas enregistrés |
 | Mode local | gris | La bibliothèque Supabase n'a pas pu être chargée (pas d'Internet, bloqueur…) |
 
@@ -66,9 +66,9 @@ La base est déjà créée et le site y est connecté (`js/spclient.js`). Pour r
 Pour qu'un signalement vienne de quelqu'un qui se trouve réellement dans le quartier, on ne peut poser un point qu'**autour de sa propre position** :
 
 - Tant que « Ma position » n'a pas été activée (ou si l'accès à la position est refusé), un clic sur la carte ne pose aucun marqueur : un message demande d'activer la position.
-- Une fois la position trouvée, un cercle en pointillés de **20 km** de rayon (`DISTANCE_MAX` dans `app.js`) montre la zone autorisée. Un clic en dehors est refusé, et un marqueur déposé en dehors revient à son dernier emplacement valide.
+- Une fois la position trouvée, on peut poser un point à **20 km** au maximum (`DISTANCE_MAX` dans `app.js`). Cette limite n'est pas dessinée sur la carte, pour la garder dégagée : un clic plus loin est refusé avec un message qui donne la distance, et un marqueur déposé trop loin revient à son dernier emplacement valide.
 - La distance est calculée par `carte.distance()` (en mètres, sur la sphère terrestre) dans la fonction `verifierEmplacement()`, appelée au clic, au déplacement du marqueur et une dernière fois à l'envoi du formulaire.
-- Si la personne retire l'autorisation de localisation pendant la visite, l'API `navigator.permissions` le détecte : la position, la zone et l'emplacement choisi sont effacés.
+- Si la personne retire l'autorisation de localisation pendant la visite, l'API `navigator.permissions` le détecte : la position, son cercle de précision et l'emplacement choisi sont effacés.
 
 ## Comment fonctionne la fenêtre de signalement
 
@@ -82,6 +82,8 @@ Le formulaire n'est pas affiché en permanence dans la colonne : il apparaît se
 ## Comment fonctionnent les filtres
 
 Chaque catégorie a son propre groupe de couches Leaflet (`L.layerGroup`). Chaque signalement, ancien ou nouveau, est ajouté au groupe de sa catégorie. Décocher une catégorie retire tout son groupe de la carte avec `carte.removeLayer(groupe)` ; la recocher le remet avec `groupe.addTo(carte)`. Les marqueurs ne sont jamais supprimés ni recréés.
+
+Le compteur à côté de « Signalements récents » donne toujours le nombre total de signalements (« 3 signalements »). Quand des catégories sont décochées, il indique aussi combien sont affichés (« 2 sur 3 signalements ») : on voit ainsi que des signalements sont masqués.
 
 ## Comment fonctionne le regroupement des marqueurs
 

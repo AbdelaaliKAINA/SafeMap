@@ -60,7 +60,6 @@ let endroitChoisi = null;       // Emplacement sélectionné pour le prochain si
 let marqueurChoisi = null;      // Marqueur temporaire (déplaçable) de l'emplacement sélectionné
 let cerclePosition = null;      // Cercle de précision de la géolocalisation
 let positionUtilisateur = null; // Position détectée par « Ma position » (L.LatLng), null tant qu'elle n'est pas activée
-let zoneAutorisee = null;       // Cercle de 20 km autour de la position : zone où l'on peut signaler
 let minuterieNotification = null;
 const marqueursParId = new Map(); // id d'un signalement → son marqueur (sert à la liste)
 
@@ -73,6 +72,7 @@ const elements = {
   btnPosition:   document.querySelector("#btn-position"),
   compteurTotal: document.querySelector("#compteur-total"),
   compteurVisibles: document.querySelector("#compteur-visibles"),
+  compteurFiltre: document.querySelector("#compteur-filtre"),
   mode:          document.querySelector("#mode"),
   formulaire:    document.querySelector("#formulaire"),
   categorie:     document.querySelector("#categorie"),
@@ -404,7 +404,7 @@ carte.on("locationfound", function (evenement) {
   elements.btnPosition.disabled = false;
   carte.setView(evenement.latlng, ZOOM_DETAIL);
 
-  // La position est activée : elle sert de centre à la zone autorisée
+  // La position est activée : la distance de chaque emplacement est mesurée à partir d'elle
   positionUtilisateur = evenement.latlng;
 
   // Cercle dont le rayon correspond à la précision annoncée (en mètres)
@@ -417,19 +417,8 @@ carte.on("locationfound", function (evenement) {
     fillOpacity: 0.08
   }).addTo(carte);
 
-  // Cercle en pointillés de 20 km : on ne peut signaler qu'à l'intérieur.
-  // interactive: false laisse passer les clics jusqu'à la carte.
-  if (zoneAutorisee !== null) {
-    carte.removeLayer(zoneAutorisee);
-  }
-  zoneAutorisee = L.circle(evenement.latlng, {
-    radius: DISTANCE_MAX,
-    color: "#087b73",
-    weight: 2,
-    dashArray: "6 8",
-    fill: false,
-    interactive: false
-  }).addTo(carte);
+  // La limite de 20 km n'est pas dessinée, pour garder la carte dégagée :
+  // un clic plus loin est simplement refusé avec un message (voir verifierEmplacement).
 
   // La position trouvée devient l'emplacement du signalement
   choisirEndroit(evenement.latlng);
@@ -444,10 +433,6 @@ function oublierPosition() {
   if (cerclePosition !== null) {
     carte.removeLayer(cerclePosition);
     cerclePosition = null;
-  }
-  if (zoneAutorisee !== null) {
-    carte.removeLayer(zoneAutorisee);
-    zoneAutorisee = null;
   }
   // Sans position, la fenêtre du formulaire n'a plus de sens : on la ferme
   // (close() ne fait rien si elle n'était pas ouverte)
@@ -624,9 +609,13 @@ elements.formulaire.addEventListener("submit", async function (evenement) {
  * 9. FILTRES PAR CATÉGORIE ET COMPTEURS
  * ========================================================================= */
 
-// Met à jour les deux compteurs : le total, et ceux des catégories cochées
+// Met à jour le compteur de la liste : le total des signalements, toujours visible
+// (« 3 signalements »), précédé du nombre affiché quand des catégories sont décochées
+// (« 2 sur 3 signalements »)
 function mettreAJourCompteurs() {
-  elements.compteurTotal.textContent = signalements.length;
+  // Accord au pluriel à partir de 2 (« 1 signalement », « 3 signalements »)
+  elements.compteurTotal.textContent = signalements.length +
+    (signalements.length > 1 ? " signalements" : " signalement");
   const categoriesVisibles = new Set(
     casesFiltres.filter(function (caseFiltre) {
       return caseFiltre.checked;
@@ -638,6 +627,7 @@ function mettreAJourCompteurs() {
     return categoriesVisibles.has(signalement.categorie);
   });
   elements.compteurVisibles.textContent = visibles.length;
+  elements.compteurFiltre.hidden = visibles.length === signalements.length;
 
   // La liste suit les mêmes filtres que la carte et les compteurs
   afficherListe(visibles);
@@ -763,14 +753,15 @@ async function chargerSignalements() {
     });
     mettreAJourCompteurs();
 
-    afficherMode("Mode partagé · Supabase", "partage");
+    afficherMode("Synchronisé", "partage");
     ecouterNouveauxSignalements(); // à partir de maintenant, on reçoit les ajouts en direct
     const nbCharges = data.length - ignores;
+    // Accord au pluriel à partir de 2 (« 1 signalement chargé », « 3 signalements chargés »)
     let message = nbCharges === 0
       ? "Aucun signalement enregistré pour l'instant."
-      : nbCharges + " signalement(s) chargé(s).";
+      : nbCharges + (nbCharges > 1 ? " signalements chargés." : " signalement chargé.");
     if (ignores > 0) {
-      message += " " + ignores + " ignoré(s) car invalide(s).";
+      message += " " + ignores + (ignores > 1 ? " ignorés car invalides." : " ignoré car invalide.");
       console.warn("Signalements ignorés (données invalides) :", ignores);
     }
     notifier(message);

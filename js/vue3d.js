@@ -282,8 +282,9 @@ async function chargerSignalements() {
 
     const valides = data.filter(estSignalementValide);
     valides.forEach(ajouterMarqueur);
-    afficherMode("Mode partagé · Supabase", "partage");
-    notifier(valides.length + " signalement(s) affiché(s) en 3D.");
+    afficherMode("Synchronisé", "partage");
+    // Accord au pluriel à partir de 2 (« 0 signalement affiché », « 3 signalements affichés »)
+    notifier(valides.length + (valides.length > 1 ? " signalements affichés" : " signalement affiché") + " en 3D.");
     ecouterNouveauxSignalements();
   } catch (erreur) {
     afficherMode("Mode local (secours)", "secours");

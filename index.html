@@ -44,10 +44,6 @@
       <section class="panneau intro" aria-labelledby="titre-intro">
         <h1 id="titre-intro">Signalements citoyens</h1>
         <p>Activez « Ma position », choisissez un lieu sur la carte (20 km au maximum), puis « Faire un signalement ».</p>
-        <div class="compteurs">
-          <div><strong id="compteur-total">0</strong><small>Signalements</small></div>
-          <div><strong id="compteur-visibles">0</strong><small>Affichés</small></div>
-        </div>
       </section>
 
       <section class="panneau" aria-labelledby="titre-filtres">
@@ -71,7 +67,13 @@
 
       <!-- Liste des signalements affichés : un clic centre la carte dessus (voir app.js) -->
       <section class="panneau panneau-liste" aria-labelledby="titre-liste">
-        <h2 id="titre-liste">Signalements récents</h2>
+        <div class="entete-section">
+          <h2 id="titre-liste">Signalements récents</h2>
+          <!-- Compteur : le total est toujours affiché (« 3 signalements ») ; quand des catégories
+               sont décochées, le nombre affiché le précède (« 2 sur 3 signalements »).
+               Voir mettreAJourCompteurs dans app.js -->
+          <p class="compteur-liste"><span id="compteur-filtre" hidden><span id="compteur-visibles">0</span> sur </span><span id="compteur-total">0 signalement</span></p>
+        </div>
         <p id="liste-vide" class="aide">Aucun signalement à afficher.</p>
         <ul id="liste-signalements" class="liste-signalements"></ul>
       </section>
