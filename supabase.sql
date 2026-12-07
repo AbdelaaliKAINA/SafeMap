@@ -59,7 +59,7 @@ returns text
 language sql
 immutable
 as $$
-  select 'admin1234'::text;
+  select 'CHANGEZ-MOI'::text;
 $$;
 revoke all on function prive.mot_de_passe_admin() from public, anon, authenticated;
 
@@ -74,7 +74,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if prive.mot_de_passe_admin() <> 'admin1234'
+  if prive.mot_de_passe_admin() <> 'CHANGEZ-MOI'
      and mot_de_passe = prive.mot_de_passe_admin() then
     return true;
   end if;
