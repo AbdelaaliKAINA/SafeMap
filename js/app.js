@@ -17,6 +17,8 @@
  *  11. Liste des signalements : un clic centre la carte sur le signalement
  *  12. Carte de chaleur des signalements (plugin Leaflet.heat), qui suit les filtres
  *  13. Statistiques : chiffres clés, répartition par catégorie et par semaine
+ *  14. Interface : bouton « Faire un signalement », cloche des nouveaux signalements
+ *      et fenêtre « À propos du projet »
  *
  * Les nouveaux signalements sont enregistrés dans Supabase (voir signalement.js).
  * Si Supabase n'est pas disponible, ils sont gardés pendant la visite seulement.
@@ -305,7 +307,8 @@ carte.on("overlayremove", function (evenement) {
 const lienVue3D = document.createElement("a");
 lienVue3D.className = "lien-vue-3d";
 lienVue3D.href = "vue3d.html";   // page de la vue 3D, faite avec MapLibre GL JS
-lienVue3D.textContent = "Vue 3D";
+lienVue3D.textContent = "3D";   // libellé court : la boîte est une barre « Plan | Satellite | 3D »
+lienVue3D.title = "Vue 3D";
 controleFonds.getContainer().querySelector(".leaflet-control-layers-list").append(lienVue3D);
 
 // Échelle de distance en bas à gauche (« 200 m », « 1 km »…).
@@ -702,9 +705,9 @@ elements.formulaire.addEventListener("submit", async function (evenement) {
 // (« 3 signalements »), précédé du nombre affiché quand des catégories sont décochées
 // (« 2 sur 3 signalements »)
 function mettreAJourCompteurs() {
-  // Accord au pluriel à partir de 2 (« 1 signalement », « 3 signalements »)
-  elements.compteurTotal.textContent = signalements.length +
-    (signalements.length > 1 ? " signalements" : " signalement");
+  // Le nombre seul s'affiche dans la pastille ronde ; le mot « signalements »
+  // est lu par les lecteurs d'écran (texte caché dans index.html)
+  elements.compteurTotal.textContent = signalements.length;
   const categoriesVisibles = new Set(
     casesFiltres.filter(function (caseFiltre) {
       return caseFiltre.checked;
@@ -904,6 +907,7 @@ function ecouterNouveauxSignalements() {
         // null = déjà affiché (par exemple notre propre signalement) : on ne fait rien
         if (afficherSignalementEnregistre(nouveau) !== null) {
           mettreAJourCompteurs();
+          ajouterAlerte(); // la cloche de la barre du haut compte les nouveaux signalements
           notifier("Nouveau signalement : " + CATEGORIES[nouveau.categorie].nom);
         }
       }
@@ -931,9 +935,11 @@ function afficherListe(visibles) {
 
   elements.listeSignalements.replaceChildren(...plusRecentsDabord.map(creerFicheListe));
   elements.listeVide.hidden = plusRecentsDabord.length > 0;
-  elements.listeVide.textContent = signalements.length === 0
-    ? "Aucun signalement à afficher."
-    : "Aucun signalement dans les catégories cochées.";
+  if (signalements.length === 0) {
+    elements.listeVide.textContent = "Aucun signalement à afficher.";
+  } else {
+    elements.listeVide.textContent = "Aucun signalement dans les catégories cochées.";
+  }
 }
 
 // Crée une ligne de la liste. C'est un vrai <button> : il fonctionne à la souris,
@@ -949,15 +955,24 @@ function creerFicheListe(signalement) {
   pastille.className = "pastille " + signalement.categorie;   // même couleur que l'épingle
   pastille.setAttribute("aria-hidden", "true");
 
+  // Catégorie et description sur la même ligne : « Sécurité – Problème au niveau… »
+  const texteFiche = document.createElement("span");
+  texteFiche.className = "fiche-texte";
   const titre = document.createElement("strong");
   titre.textContent = infos.nom;
-
   const texte = document.createElement("span");
   texte.className = "fiche-description";
-  texte.textContent = signalement.description;
+  texte.textContent = " – " + signalement.description;
+  texteFiche.append(titre, texte);
 
-  // Temps relatif (« il y a 5 minutes »), actualisé chaque minute par temps-publication.js
-  bouton.append(pastille, titre, texte, creerTempsPublication(signalement.created_at));
+  // Petit calendrier, puis le temps relatif (« il y a 5 minutes »),
+  // actualisé chaque minute par temps-publication.js
+  const blocTemps = document.createElement("span");
+  blocTemps.className = "fiche-temps";
+  blocTemps.innerHTML = iconeSvg("calendrier");   // texte constant (voir icones.js)
+  blocTemps.append(creerTempsPublication(signalement.created_at));
+
+  bouton.append(pastille, texteFiche, blocTemps);
   bouton.addEventListener("click", function () {
     voirSurLaCarte(signalement);
   });
@@ -1134,7 +1149,7 @@ function afficherStatSemaines(maintenant) {
   elements.statSemaines.replaceChildren(...colonnes);
 }
 
-// Le bouton « Statistiques » de la barre du haut calcule les chiffres puis ouvre la fenêtre.
+// Le bouton « Statistiques » du menu de gauche calcule les chiffres puis ouvre la fenêtre.
 // Comme pour le formulaire, showModal() la place au premier plan et Échap la ferme.
 elements.btnStatistiques.addEventListener("click", function () {
   afficherStatistiques();
@@ -1147,7 +1162,70 @@ elements.btnFermerStatistiques.addEventListener("click", function () {
 
 
 /* =========================================================================
- * 14. DÉMARRAGE
+ * 14. INTERFACE : FAIRE UN SIGNALEMENT, RECHERCHE, CLOCHE, MENU, À PROPOS
+ * ========================================================================= */
+
+// « Ma position » est placé dans le coin haut-gauche de la carte, sous les boutons de
+// zoom, comme un contrôle Leaflet (la légende de la carte de chaleur viendra dessous).
+// disableClickPropagation empêche son clic de choisir un emplacement sur la carte.
+elements.btnPosition.classList.add("leaflet-control");
+carte.getContainer().querySelector(".leaflet-top.leaflet-left").append(elements.btnPosition);
+L.DomEvent.disableClickPropagation(elements.btnPosition);
+
+// Bouton « Faire un signalement » de la colonne : il guide la personne étape par étape.
+// 1. Sans position, il la demande (comme « Ma position ») ; la bulle du point choisi
+//    s'ouvre ensuite toute seule, avec son propre bouton « Faire un signalement ».
+// 2. Avec la position, il ouvre le formulaire pour le point choisi (ou, s'il n'y en a
+//    pas, pour la position de la personne).
+document.querySelector("#btn-signaler").addEventListener("click", function () {
+  if (positionUtilisateur === null) {
+    elements.btnPosition.click();
+    return;
+  }
+  if (endroitChoisi === null) {
+    choisirEndroit(positionUtilisateur);
+  }
+  ouvrirFormulaire();
+});
+
+// Cloche : nombre de signalements reçus en direct (temps réel) depuis l'ouverture de la page
+let nombreAlertes = 0;
+const btnAlertes = document.querySelector("#btn-alertes");
+const pastilleAlertes = document.querySelector("#nb-alertes");
+
+function afficherAlertes() {
+  pastilleAlertes.textContent = nombreAlertes > 9 ? "9+" : nombreAlertes;
+  pastilleAlertes.hidden = nombreAlertes === 0;
+  btnAlertes.setAttribute("aria-label", "Nouveaux signalements reçus : " + nombreAlertes);
+}
+
+function ajouterAlerte() {
+  nombreAlertes++;
+  afficherAlertes();
+}
+
+// Un clic remet la cloche à zéro et montre la liste, où les nouveaux sont en tête
+btnAlertes.addEventListener("click", function () {
+  nombreAlertes = 0;
+  afficherAlertes();
+  document.querySelector("#titre-liste").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+// Fenêtre « À propos du projet »
+const fenetreAPropos = document.querySelector("#fenetre-a-propos");
+
+function ouvrirAPropos() {
+  fenetreAPropos.showModal();
+}
+
+document.querySelector("#btn-a-propos").addEventListener("click", ouvrirAPropos);
+document.querySelector("#btn-fermer-a-propos").addEventListener("click", function () {
+  fenetreAPropos.close();
+});
+
+
+/* =========================================================================
+ * 15. DÉMARRAGE
  * ========================================================================= */
 
 chargerSignalements();
