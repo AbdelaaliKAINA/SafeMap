@@ -837,6 +837,33 @@ function afficherSignalementEnregistre(signalement) {
   return marqueur;
 }
 
+// Retire un signalement supprimé de la page : son épingle, sa ligne dans la liste,
+// et il ne compte plus dans les compteurs, la carte de chaleur et les statistiques.
+// Sert au panel admin et aux suppressions reçues en temps réel (section 11).
+// Retourne true si le signalement était affiché, false sinon.
+function retirerSignalement(id) {
+  const position = signalements.findIndex(function (signalement) {
+    return signalement.id === id;
+  });
+  if (position === -1) {
+    return false;
+  }
+  const signalement = signalements[position];
+  signalements.splice(position, 1);   // retire 1 élément du tableau à cette position
+
+  const marqueur = marqueursParId.get(id);
+  if (marqueur) {
+    marqueur.closePopup();
+    // removeLayer ne fait rien si l'épingle était déjà retirée (par la recherche, par exemple)
+    groupesCategories[signalement.categorie].removeLayer(marqueur);
+    marqueursParId.delete(id);
+  }
+
+  // Redessine la liste, les compteurs, la carte de chaleur et les statistiques
+  mettreAJourCompteurs();
+  return true;
+}
+
 // Récupère tous les signalements de la table « signalements » et les affiche sur la carte.
 async function chargerSignalements() {
   if (!supabaseDisponible()) {
