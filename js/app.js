@@ -19,6 +19,8 @@
  *  13. Statistiques : chiffres clés, répartition par catégorie et par semaine
  *  14. Interface : bouton « Faire un signalement », recherche (loupe), cloche des
  *      nouveaux signalements, menu rond et fenêtre « À propos du projet »
+ *  15. Panel admin : connexion par mot de passe (vérifié par Supabase)
+ *      et suppression des signalements
  *
  * Les nouveaux signalements sont enregistrés dans Supabase (voir signalement.js).
  * Si Supabase n'est pas disponible, ils sont gardés pendant la visite seulement.
@@ -1368,6 +1370,8 @@ listeProfil.querySelectorAll("button[data-action]").forEach(function (bouton) {
     basculerMenuProfil(false);
     if (bouton.dataset.action === "statistiques") {
       elements.btnStatistiques.click();   // même chemin que l'entrée « Statistiques » du menu de gauche
+    } else if (bouton.dataset.action === "admin") {
+      ouvrirAdmin();                      // fenêtre du panel admin (section 15)
     } else {
       ouvrirAPropos();
     }
@@ -1376,7 +1380,105 @@ listeProfil.querySelectorAll("button[data-action]").forEach(function (bouton) {
 
 
 /* =========================================================================
- * 15. DÉMARRAGE
+ * 15. PANEL ADMIN (connexion par mot de passe)
+ * ========================================================================= */
+
+// Le mot de passe n'est PAS écrit dans le code : il est vérifié par Supabase
+// (fonction verifier_admin de supabase.sql, appelée par signalement.js).
+// Une fois accepté, il est gardé dans cette variable, en mémoire seulement,
+// pour être renvoyé à chaque suppression. Recharger la page ou cliquer sur
+// « Se déconnecter » l'efface : il faut alors le retaper.
+let motDePasseAdmin = null;   // null = pas connecté
+
+const fenetreAdmin = document.querySelector("#fenetre-admin");
+const formulaireAdmin = document.querySelector("#formulaire-admin");
+const champMotDePasse = document.querySelector("#mot-de-passe-admin");
+const erreurAdmin = document.querySelector("#erreur-admin");
+const btnConnexionAdmin = document.querySelector("#btn-connexion-admin");
+const gestionAdmin = document.querySelector("#gestion-admin");
+const btnDeconnexionAdmin = document.querySelector("#btn-deconnexion-admin");
+
+// Affiche un message d'erreur dans la fenêtre ("" = le cacher)
+function afficherErreurAdmin(message) {
+  erreurAdmin.textContent = message;
+  erreurAdmin.hidden = message === "";
+}
+
+// Montre la partie de la fenêtre qui correspond à l'état :
+// le formulaire du mot de passe, ou la gestion des signalements une fois connecté
+function afficherEtatAdmin() {
+  const connecte = motDePasseAdmin !== null;
+  formulaireAdmin.hidden = connecte;
+  gestionAdmin.hidden = !connecte;
+}
+
+function ouvrirAdmin() {
+  afficherErreurAdmin("");
+  afficherEtatAdmin();
+  fenetreAdmin.showModal();
+  if (motDePasseAdmin === null) {
+    champMotDePasse.focus();   // on peut taper le mot de passe tout de suite
+  }
+}
+
+// Connexion : Supabase dit si le mot de passe est le bon
+formulaireAdmin.addEventListener("submit", async function (evenement) {
+  evenement.preventDefault();   // Empêche le rechargement de la page
+
+  const motDePasse = champMotDePasse.value;
+  if (motDePasse === "") {
+    afficherErreurAdmin("Entrez le mot de passe.");
+    champMotDePasse.focus();
+    return;
+  }
+  if (!supabaseDisponible()) {
+    afficherErreurAdmin("Connexion impossible : Supabase n'est pas disponible (mode local).");
+    return;
+  }
+
+  // Bouton désactivé pendant la vérification (un mauvais mot de passe prend 1 seconde)
+  btnConnexionAdmin.disabled = true;
+  afficherErreurAdmin("");
+  try {
+    const accepte = await verifierMotDePasseAdmin(motDePasse);
+    if (!accepte) {
+      afficherErreurAdmin("Mot de passe incorrect.");
+      champMotDePasse.select();   // sélectionné : il suffit de retaper par-dessus
+      return;
+    }
+    motDePasseAdmin = motDePasse;
+    champMotDePasse.value = "";
+    afficherEtatAdmin();
+    btnDeconnexionAdmin.focus();   // le formulaire a disparu : on place le focus dans la gestion
+  } catch (erreur) {
+    console.error("Vérification du mot de passe impossible :", erreur);
+    afficherErreurAdmin("Impossible de vérifier le mot de passe. Vérifiez votre connexion et réessayez.");
+  } finally {
+    btnConnexionAdmin.disabled = false;
+  }
+});
+
+// Déconnexion : on oublie le mot de passe et on revient au formulaire
+btnDeconnexionAdmin.addEventListener("click", function () {
+  motDePasseAdmin = null;
+  afficherEtatAdmin();
+  champMotDePasse.focus();
+});
+
+document.querySelector("#btn-admin").addEventListener("click", ouvrirAdmin);
+document.querySelector("#btn-fermer-admin").addEventListener("click", function () {
+  fenetreAdmin.close();
+});
+
+// À chaque fermeture (bouton ×, touche Échap), on efface ce qui a été tapé
+fenetreAdmin.addEventListener("close", function () {
+  champMotDePasse.value = "";
+  afficherErreurAdmin("");
+});
+
+
+/* =========================================================================
+ * 16. DÉMARRAGE
  * ========================================================================= */
 
 chargerSignalements();

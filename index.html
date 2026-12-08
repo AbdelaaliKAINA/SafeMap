@@ -62,6 +62,7 @@
           <li><button type="button" data-action="statistiques">Statistiques</button></li>
           <li><a href="vue3d.html">Vue 3D</a></li>
           <li><button type="button" data-action="a-propos">À propos du projet</button></li>
+          <li><button type="button" data-action="admin">Administration</button></li>
           <li><a href="https://github.com/AbdelaaliKAINA/SafeMap" target="_blank" rel="noopener noreferrer">Code source (GitHub)</a></li>
         </ul>
       </div>
@@ -77,6 +78,8 @@
     <button id="btn-statistiques" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-barres"></use></svg>Statistiques</button>
     <a class="lien-menu" href="vue3d.html"><svg class="icone" aria-hidden="true"><use href="#ic-couches"></use></svg>Analyse territoriale</a>
     <button id="btn-a-propos" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-info"></use></svg>À propos du projet</button>
+    <!-- Ouvre le panel admin : connexion par mot de passe (voir app.js, section 15) -->
+    <button id="btn-admin" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-cadenas"></use></svg>Administration</button>
     <!-- État de la connexion à Supabase : lu par les lecteurs d'écran, invisible à l'écran -->
     <span id="mode" class="mode visuellement-cache" data-etat="local" role="status" aria-live="polite">Mode local</span>
     <!-- Décor : montagnes et sapins du Saguenay, en bas du menu -->
