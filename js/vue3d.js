@@ -68,7 +68,9 @@ const elements = {
 
 let minuterieNotification = null;
 let carte3d = null;
-const idsAffiches = new Set(); // ids des signalements déjà sur la carte (évite les doublons)
+// id d'un signalement → son marqueur MapLibre : évite les doublons,
+// et permet de retirer le marqueur quand un admin supprime le signalement
+const marqueursParId = new Map();
 
 // Affiche un message temporaire en bas de l'écran (annoncé aussi aux lecteurs d'écran)
 function notifier(message) {
@@ -232,10 +234,9 @@ function creerElementMarqueur(signalement) {
 
 // Place un signalement sur la carte 3D (une seule fois par id)
 function ajouterMarqueur(signalement) {
-  if (idsAffiches.has(signalement.id)) {
+  if (marqueursParId.has(signalement.id)) {
     return false;
   }
-  idsAffiches.add(signalement.id);
 
   const element = creerElementMarqueur(signalement);
   const fenetre = new maplibregl.Popup({ offset: 38 }).setDOMContent(creerContenuPopup(signalement));
@@ -247,6 +248,7 @@ function ajouterMarqueur(signalement) {
     .setLngLat([signalement.lng, signalement.lat])   // ordre [longitude, latitude]
     .setPopup(fenetre)
     .addTo(carte3d);
+  marqueursParId.set(signalement.id, marqueur);
 
   // Au clavier : Entrée ou Espace ouvre la fenêtre d'information
   element.addEventListener("keydown", function (evenement) {
@@ -256,6 +258,17 @@ function ajouterMarqueur(signalement) {
     }
   });
   return true;
+}
+
+// Retire le marqueur d'un signalement supprimé par un admin.
+// remove() enlève aussi sa fenêtre d'information si elle était ouverte.
+function retirerMarqueur(id) {
+  const marqueur = marqueursParId.get(id);
+  if (!marqueur) {
+    return;
+  }
+  marqueur.remove();
+  marqueursParId.delete(id);
 }
 
 
@@ -304,6 +317,17 @@ function ecouterNouveauxSignalements() {
         const nouveau = changement.new;
         if (estSignalementValide(nouveau) && ajouterMarqueur(nouveau)) {
           notifier("Nouveau signalement : " + CATEGORIES[nouveau.categorie].nom);
+        }
+      }
+    )
+    // Un signalement supprimé depuis le panel admin disparaît aussi de la 3D.
+    // Pour une suppression, Supabase n'envoie que l'id de l'ancienne ligne (old).
+    .on(
+      "postgres_changes",
+      { event: "DELETE", schema: "public", table: "signalements" },
+      function (changement) {
+        if (changement.old && changement.old.id) {
+          retirerMarqueur(changement.old.id);
         }
       }
     )
