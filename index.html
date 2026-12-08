@@ -216,6 +216,40 @@
       Code source sur <a href="https://github.com/AbdelaaliKAINA/SafeMap" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
   </dialog>
 
+  <!-- Fenêtre du panel admin (voir app.js, section 15). Elle a deux états :
+       1. pas connecté : le formulaire du mot de passe (vérifié par Supabase, voir supabase.sql) ;
+       2. connecté : tous les signalements, chacun avec un bouton « Supprimer ». -->
+  <dialog id="fenetre-admin" class="fenetre fenetre-admin" aria-labelledby="titre-admin">
+    <div class="entete-section">
+      <h2 id="titre-admin"><svg class="icone" aria-hidden="true"><use href="#ic-cadenas"></use></svg>Administration</h2>
+      <button id="btn-fermer-admin" class="bouton-icone" type="button" aria-label="Fermer"><svg class="icone" aria-hidden="true"><use href="#ic-fermer"></use></svg></button>
+    </div>
+
+    <!-- 1. Connexion -->
+    <form id="formulaire-admin" novalidate>
+      <p>Espace réservé à l'équipe SafeMap. Entrez le mot de passe administrateur pour gérer les signalements.</p>
+      <label for="mot-de-passe-admin">Mot de passe</label>
+      <input id="mot-de-passe-admin" class="champ-mot-de-passe" name="mot-de-passe" type="password"
+             autocomplete="current-password" required>
+      <!-- Erreurs de connexion : affichées ici, car la notification serait cachée derrière la fenêtre -->
+      <p id="erreur-admin" class="erreur-formulaire" role="alert" hidden></p>
+      <div class="actions-formulaire">
+        <button id="btn-connexion-admin" class="bouton principal" type="submit">Se connecter</button>
+      </div>
+    </form>
+
+    <!-- 2. Gestion des signalements (visible une fois connecté) -->
+    <div id="gestion-admin" hidden>
+      <div class="entete-section entete-admin">
+        <p class="sous-titre-admin">Tous les signalements, du plus récent au plus ancien.</p>
+        <button id="btn-deconnexion-admin" class="bouton-texte" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-deconnexion"></use></svg>Se déconnecter</button>
+      </div>
+      <p id="liste-admin-vide" class="aide" hidden>Aucun signalement enregistré.</p>
+      <!-- Une ligne par signalement, créée par creerLigneAdmin (app.js, section 15) -->
+      <ul id="liste-admin" class="liste-admin"></ul>
+    </div>
+  </dialog>
+
   <!-- Messages temporaires (succès, erreurs) annoncés aux lecteurs d'écran -->
   <div id="notification" class="notification" role="status" aria-live="polite" hidden></div>
 
