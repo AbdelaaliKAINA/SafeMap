@@ -98,7 +98,18 @@ const ICONES = {
     '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   // Lucide « chevron-down » : flèche du menu rond
   chevron:
-    '<path d="m6 9 6 6 6-6"/>'
+    '<path d="m6 9 6 6 6-6"/>',
+
+  // --- Icônes du panel admin ---
+  // Lucide « lock » : cadenas, entrée « Administration » et connexion
+  cadenas:
+    '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  // Lucide « trash-2 » : poubelle, bouton « Supprimer » d'un signalement
+  poubelle:
+    '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/>',
+  // Lucide « log-out » : porte et flèche, bouton « Se déconnecter »
+  deconnexion:
+    '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'
 };
 
 // Ajoute la planche de symboles au tout début du <body>
