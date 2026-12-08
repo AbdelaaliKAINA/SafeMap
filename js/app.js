@@ -920,9 +920,10 @@ async function chargerSignalements() {
  * 11. TEMPS RÉEL (Supabase Realtime)
  * ========================================================================= */
 
-// Ouvre un canal qui écoute les ajouts (INSERT) dans la table « signalements ».
-// Quand une autre personne publie un signalement, Supabase nous l'envoie
-// immédiatement et on l'ajoute à la carte, sans recharger la page.
+// Ouvre un canal qui écoute les ajouts (INSERT) et les suppressions (DELETE)
+// dans la table « signalements ». Quand une autre personne publie un signalement,
+// Supabase nous l'envoie immédiatement et on l'ajoute à la carte, sans recharger
+// la page ; quand un admin en supprime un, il disparaît aussi chez tout le monde.
 // (Nécessite la ligne « alter publication supabase_realtime … » de supabase.sql.)
 function ecouterNouveauxSignalements() {
   supabaseClient
@@ -940,6 +941,18 @@ function ecouterNouveauxSignalements() {
           mettreAJourCompteurs();
           ajouterAlerte(); // la cloche de la barre du haut compte les nouveaux signalements
           notifier("Nouveau signalement : " + CATEGORIES[nouveau.categorie].nom);
+        }
+      }
+    )
+    .on(
+      "postgres_changes",
+      { event: "DELETE", schema: "public", table: "signalements" },
+      function (changement) {
+        // Pour une suppression, Supabase n'envoie que l'ancienne ligne (old),
+        // réduite à sa clé : l'id suffit pour retrouver le signalement.
+        // S'il n'est pas (ou plus) affiché, retirerSignalement ne fait rien.
+        if (changement.old && changement.old.id) {
+          retirerSignalement(changement.old.id);
         }
       }
     )
