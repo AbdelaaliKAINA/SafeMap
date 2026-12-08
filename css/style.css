@@ -5,6 +5,7 @@
  *            9. Notification et pied de page  10. Accessibilité  11. Adaptation mobile
  *            12. Vue 3D (page vue3d.html)  13. Carte de chaleur et statistiques
  *            14. Thème « tableau de bord » (barre marine, menu de gauche, cartes)
+ *            15. Panel admin (connexion et suppression des signalements)
  * ========================================================================= */
 
 /* 1. Variables (charte graphique) ---------------------------------------- */
@@ -2324,4 +2325,166 @@ body {
     height: 19px;
     margin-right: 0;
   }
+}
+
+/* 15. Panel admin (fenêtre « Administration », voir app.js section 15) -----
+   Connexion par mot de passe, puis liste de tous les signalements, chacun
+   avec un bouton « Supprimer » rouge. */
+
+.fenetre-admin {
+  width: min(560px, calc(100% - 32px));
+}
+
+/* Titre de la fenêtre : cadenas devant le texte */
+.fenetre-admin h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fenetre-admin h2 .icone {
+  width: 20px;
+  height: 20px;
+}
+
+/* Champ du mot de passe : même apparence que les champs du formulaire (section 6) */
+.champ-mot-de-passe {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--couleur-bordure-forte);
+  border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  color: var(--couleur-texte);
+  box-shadow: var(--ombre-legere);
+}
+
+.champ-mot-de-passe:hover {
+  border-color: var(--couleur-neutre);
+}
+
+.champ-mot-de-passe:focus {
+  border-color: var(--couleur-principale);
+  outline: 2px solid transparent;
+  box-shadow: var(--halo-focus);
+}
+
+/* Ligne « Tous les signalements… » + « Se déconnecter » */
+.entete-admin {
+  margin: 6px 0 10px;
+}
+
+.sous-titre-admin {
+  margin: 0;
+  font-size: 13px;
+}
+
+.entete-admin .bouton-texte {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.entete-admin .bouton-texte .icone {
+  width: 16px;
+  height: 16px;
+}
+
+/* Liste des signalements : elle défile dans la fenêtre si elle est longue */
+.liste-admin {
+  max-height: min(60vh, 520px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* Une ligne : pastille de couleur | catégorie, description et date | bouton Supprimer */
+.ligne-admin {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--couleur-bordure);
+}
+
+.ligne-admin:last-child {
+  border-bottom: 0;
+}
+
+.ligne-admin .pastille {
+  width: 12px;
+  height: 12px;
+}
+
+.ligne-admin-texte {
+  min-width: 0;   /* permet au texte long de passer à la ligne au lieu de déborder */
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ligne-admin-texte strong {
+  color: var(--couleur-texte);
+}
+
+.ligne-admin-description {
+  color: var(--couleur-texte-secondaire);
+}
+
+.ligne-admin .temps-publication {
+  margin-top: 2px;
+}
+
+/* Bouton « Supprimer » : rouge, pour signaler une action qu'on ne peut pas annuler */
+.bouton-supprimer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--couleur-danger);
+  border-radius: var(--rayon);
+  background: var(--couleur-surface);
+  color: var(--couleur-danger);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bouton-supprimer:hover:not(:disabled) {
+  background: var(--couleur-danger-claire);
+}
+
+.bouton-supprimer:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.bouton-supprimer .icone {
+  width: 16px;
+  height: 16px;
+}
+
+/* Téléphone : le bouton n'affiche que la poubelle, son nom reste lu par les lecteurs d'écran */
+@media (max-width: 500px) {
+  .bouton-supprimer {
+    padding: 8px;
+  }
+
+  .bouton-supprimer .texte-bouton {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Messages d'erreur des fenêtres (connexion admin et formulaire de signalement) :
+   la règle « .fenetre p » de la section 14 les rendait gris, on leur rend leur rouge */
+.fenetre .erreur-formulaire {
+  color: var(--couleur-danger);
 }
