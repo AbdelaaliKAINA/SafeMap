@@ -25,6 +25,7 @@ Technologie explorée : **[Leaflet.js](https://leafletjs.com)**, avec les tuiles
 | Interface « tableau de bord » | Barre du haut et menu de gauche ; bouton « Faire un signalement » qui guide pas à pas ; recherche (loupe) qui filtre la liste et la carte, sans tenir compte des accents ; cloche qui compte les signalements reçus en direct ; menu rond de raccourcis ; fenêtre « À propos du projet » | `<nav>`, `<dialog>` et `showModal()`, CSS `:has()` pour la barre « Plan \| Satellite \| 3D », `L.DomEvent.disableClickPropagation` |
 | Carte de chaleur | Case « Carte de chaleur » dans la boîte du fond de carte : là où les signalements se concentrent, la carte passe du jaune au rouge foncé ; elle suit les filtres, et sa légende s'affiche sous les boutons de zoom | Plugin [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) : `L.heatLayer`, `setLatLngs` ; couche superposée de `L.control.layers`, `overlayadd` / `overlayremove`, contrôle fait maison `L.control` + `onAdd` |
 | Statistiques | Bouton « Statistiques » de la barre du haut : fenêtre avec le total, les 7 et 30 derniers jours, la répartition par catégorie et un graphique des 8 dernières semaines ; les chiffres suivent le temps réel | `<dialog>`, `<dl>`, `filter`, `Intl.DateTimeFormat`, barres et colonnes en HTML/CSS (`style.width`, `style.height`) |
+| Panel admin | Entrée « Administration » (menu de gauche et menu rond) : connexion par un mot de passe vérifié par Supabase, puis liste de tous les signalements avec un bouton « Supprimer » ; un signalement supprimé disparaît en direct chez tout le monde, en 2D et en 3D | `<dialog>`, `type="password"`, fonctions SQL `security definer` appelées avec `supabase.rpc()`, `window.confirm`, Realtime `DELETE` |
 | Échelle de distance | Barre en bas à gauche qui indique la distance réelle (« 200 m », « 1 km ») et s'ajuste au zoom | `L.control.scale` (`metric`, `imperial`, `maxWidth`) |
 | Choix du fond de carte | Boîte en haut à droite pour passer du plan à la vue satellite, avec le lien vers la vue 3D | `L.control.layers`, couches de base `L.tileLayer` (OpenStreetMap, Esri World Imagery), `maxNativeZoom`, `getContainer()` |
 | Vue 3D | Lien « Vue 3D » sous le choix du fond de carte : les signalements sur une carte inclinée, avec les bâtiments en volume, le choix plan ou satellite et le temps réel | [MapLibre GL JS](https://maplibre.org) (WebGL), tuiles vectorielles [OpenFreeMap](https://openfreemap.org), `fill-extrusion`, `pitch` / `bearing` |
@@ -52,13 +53,15 @@ L'indicateur en haut à droite montre l'état de la connexion, avec un point de 
 La base est déjà créée et le site y est connecté (`js/spclient.js`). Pour recréer la base dans un autre projet Supabase :
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
-2. Ouvrir **SQL Editor**, coller le contenu de `supabase.sql`, puis cliquer sur **Run**. Le script crée la table `signalements`, ses règles de sécurité et active le temps réel.
+2. Ouvrir **SQL Editor**, coller le contenu de `supabase.sql`, puis cliquer sur **Run**. Le script crée la table `signalements`, ses règles de sécurité, active le temps réel et ajoute les fonctions du panel admin (section 5).
+   **Avant de cliquer sur Run**, remplacer `CHANGEZ-MOI` par le mot de passe admin dans la seule ligne `select 'CHANGEZ-MOI'::text;` de la fonction `prive.mot_de_passe_admin()`. Faire ce remplacement dans l'éditeur de Supabase uniquement, jamais dans le fichier du dépôt (voir [le panel admin](#comment-fonctionne-le-panel-admin)).
 3. Dans **Project Settings > API**, copier la **Project URL** et la clé publique (**publishable** / **anon**).
 4. Les coller dans `js/spclient.js`.
 
 ### Sécurité
 
-- **RLS reste activée.** Avec la clé publique, il est seulement possible de *lire* et d'*ajouter* des signalements, jamais de modifier ou supprimer ceux des autres. La modération se fait depuis le tableau de bord Supabase.
+- **RLS reste activée.** Avec la clé publique, il est seulement possible de *lire* et d'*ajouter* des signalements, jamais de modifier ou supprimer ceux des autres. La table n'a aucune politique `DELETE` : la seule façon de supprimer est la fonction `supprimer_signalement`, qui exige le mot de passe admin. La modération se fait depuis le panel admin du site ou le tableau de bord Supabase.
+- **Le mot de passe admin n'est jamais dans le code du site.** Le dépôt est public : un mot de passe écrit dans le JavaScript serait lisible par tout le monde. Il est donc vérifié par Supabase, et le fichier `supabase.sql` ne contient que `CHANGEZ-MOI` (tant que cette valeur n'est pas remplacée, toute connexion est refusée).
 - La clé présente dans `js/spclient.js` est la clé **publique** prévue pour le navigateur. Ne **jamais** y placer la clé secrète (`service_role`).
 - Les contraintes `CHECK` de la table valident les données côté serveur, même si quelqu'un contourne le formulaire.
 - Les données reçues de Supabase sont revérifiées par `estSignalementValide()` avant d'être affichées.
@@ -149,9 +152,21 @@ Leaflet assemble des images plates (tuiles *raster*) : il ne fait que de la 2D. 
 
 Pour signaler des problèmes de quartier, la 2D suffit et reste plus légère : Leaflet reste donc la carte principale, et la 3D est une vue complémentaire.
 
+## Comment fonctionne le panel admin
+
+Le panel admin permet à l'équipe de supprimer un signalement (doublon, test, contenu inapproprié) sans passer par le tableau de bord Supabase. Il n'y a pas de compte : un seul mot de passe, partagé par l'équipe.
+
+1. **Connexion.** L'entrée « Administration » ouvre une fenêtre (`<dialog>`) avec un champ mot de passe. Le site l'envoie à la fonction SQL `verifier_admin` avec `supabaseClient.rpc()`, qui répond `true` ou `false`. Un mauvais mot de passe fait attendre 1 seconde, pour ralentir les essais au hasard.
+2. **Où est le mot de passe ?** Il est écrit en dur dans la fonction `prive.mot_de_passe_admin()`, rangée dans un schéma `prive` que l'API de Supabase n'expose pas : personne ne peut la lire depuis le navigateur. Les fonctions `verifier_admin` et `supprimer_signalement` sont en `security definer` : elles s'exécutent avec les droits de leur créateur, et peuvent donc lire ce mot de passe et effacer une ligne malgré la RLS.
+3. **Après la connexion**, le mot de passe est gardé dans une variable JavaScript (en mémoire seulement, jamais dans le navigateur ni dans un cookie) : recharger la page ou cliquer sur « Se déconnecter » l'oublie.
+4. **Suppression.** La fenêtre liste tous les signalements, du plus récent au plus ancien (sans tenir compte des filtres ni de la recherche). « Supprimer » demande une confirmation, puis appelle `supprimer_signalement(id, mot_de_passe)`. La fonction revérifie le mot de passe à chaque fois : connaître l'`id` d'un signalement ne suffit pas pour l'effacer.
+5. **Mise à jour de la page.** `retirerSignalement()` enlève l'épingle, la ligne de la liste, et met à jour les compteurs, la carte de chaleur et les statistiques. Les autres visiteurs reçoivent la suppression en temps réel (voir ci-dessous).
+
+**Changer le mot de passe :** dans Supabase, SQL Editor, relancer seulement la fonction `prive.mot_de_passe_admin()` avec le nouveau mot de passe. Les admins connectés devront se reconnecter.
+
 ## Comment fonctionne le temps réel
 
-Après le chargement des signalements, le site ouvre un canal Supabase qui écoute les ajouts (`INSERT`) dans la table `signalements`. Quand quelqu'un publie un signalement, Supabase l'envoie immédiatement à tous les navigateurs ouverts, qui l'ajoutent à la carte.
+Après le chargement des signalements, le site ouvre un canal Supabase qui écoute les ajouts (`INSERT`) et les suppressions (`DELETE`) dans la table `signalements`. Quand quelqu'un publie un signalement, Supabase l'envoie immédiatement à tous les navigateurs ouverts, qui l'ajoutent à la carte. Quand un admin en supprime un, Supabase envoie son `id`, et il disparaît de toutes les cartes ouvertes, en 2D comme en 3D.
 
 Notre propre signalement nous revient aussi par ce canal. Pour ne pas l'afficher deux fois, chaque signalement est reconnu par l'identifiant (`id`) que la base lui donne, et un signalement déjà affiché est ignoré.
 
@@ -164,10 +179,12 @@ SafeMap/
 ├── css/style.css          Apparence, couleurs des catégories et adaptation mobile
 ├── js/
 │   ├── spclient.js        Connexion à Supabase (URL et clé publique)
-│   ├── signalement.js     Enregistrement d'un signalement dans la table
+│   ├── signalement.js     Enregistrement d'un signalement, appels du panel admin (rpc)
+│   ├── icones.js          Icônes SVG (Lucide) des catégories et de l'interface
+│   ├── temps-publication.js  Temps relatif (« il y a 5 minutes »), partagé par la 2D et la 3D
 │   ├── app.js             Logique de la carte 2D, en sections commentées
 │   └── vue3d.js           Logique de la vue 3D
-└── supabase.sql           Table, politiques de sécurité (RLS) et temps réel
+└── supabase.sql           Table, politiques de sécurité (RLS), temps réel et fonctions du panel admin
 ```
 
 ## Contributions
@@ -175,14 +192,15 @@ SafeMap/
 | Membre | Contributions principales |
 |---|---|
 | Abdelaali Kaina | Mise en place du dépôt et de la structure HTML/CSS ; carte Leaflet et choix de l'emplacement ; géolocalisation « Ma position » ; formulaire de signalement ; temps réel Supabase ; regroupement des marqueurs (Leaflet.markercluster) ; choix du fond de carte (plan ou satellite) ; limites de la carte ; échelle de distance ; liste des signalements ; vue 3D (MapLibre GL JS) ; mise en ligne sur GitHub Pages ; documentation |
-| Gilbrin Matheis | Ajustements mobile et accessibilité ; premiers filtres par catégorie ; connexion à Supabase (`spclient.js`) ; enregistrement des signalements (`signalement.js`) |
+| Gilbrin Matheis | Ajustements mobile et accessibilité ; premiers filtres par catégorie ; connexion à Supabase (`spclient.js`) ; enregistrement des signalements (`signalement.js`) ; icônes SVG à la place des emojis ; panel admin (suppression des signalements protégée par mot de passe) |
 | Gibert Kilyan | Marqueurs personnalisés par catégorie (`L.divIcon`) ; correction des filtres et des compteurs ; chargement et affichage des signalements enregistrés ; fiabilisation de l'enregistrement ; carte de chaleur (Leaflet.heat) ; fenêtre des statistiques |
 
 L'historique complet est visible dans les commits et les *pull requests* du dépôt.
 
 ## Limites connues
 
-- Pas de comptes utilisateurs : la modification et la suppression d'un signalement se font par l'équipe dans le tableau de bord Supabase.
+- Pas de comptes utilisateurs : un signalement ne peut pas être modifié, et seule l'équipe peut en supprimer un (panel admin ou tableau de bord Supabase).
+- Le panel admin repose sur un seul mot de passe partagé, sans compte ni historique de qui a supprimé quoi. Pour une vraie mise en production, il faudrait Supabase Auth avec un rôle « administrateur ».
 - Supabase renvoie au plus 1000 signalements par requête.
 - La limite de 20 km est vérifiée dans le navigateur seulement : la base ne connaît pas la position de la personne. Sa fiabilité dépend aussi de la précision de la géolocalisation (souvent moins bonne sur ordinateur que sur téléphone).
 - Pas encore de recherche d'adresse (amélioration possible : plugin Leaflet *Control.Geocoder*).
@@ -201,4 +219,4 @@ L'historique complet est visible dans les commits et les *pull requests* du dép
 
 ## Utilisation de l'IA
 
-Avec l'autorisation du professeur, un assistant d'IA (Claude) a été utilisé pour relire le code, le restructurer en sections commentées, aider à l'ajout du temps réel, de la carte de chaleur et des statistiques, et rédiger cette documentation.
+Avec l'autorisation du professeur, un assistant d'IA (Claude) a été utilisé pour relire le code, le restructurer en sections commentées, aider à l'ajout du temps réel, de la carte de chaleur, des statistiques et du panel admin, et rédiger cette documentation.
