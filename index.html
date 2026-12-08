@@ -247,6 +247,8 @@
         <p class="sous-titre-admin">Tous les signalements, du plus récent au plus ancien.</p>
         <button id="btn-deconnexion-admin" class="bouton-texte" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-deconnexion"></use></svg>Se déconnecter</button>
       </div>
+      <!-- Résultat d'une suppression (« Signalement supprimé. ») ou erreur, lu par les lecteurs d'écran -->
+      <p id="message-admin" class="aide" role="status" hidden></p>
       <p id="liste-admin-vide" class="aide" hidden>Aucun signalement enregistré.</p>
       <!-- Une ligne par signalement, créée par creerLigneAdmin (app.js, section 15) -->
       <ul id="liste-admin" class="liste-admin"></ul>

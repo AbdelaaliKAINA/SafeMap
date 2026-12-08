@@ -109,7 +109,8 @@ const elements = {
   statSemaine:   document.querySelector("#stat-semaine"),
   statMois:      document.querySelector("#stat-mois"),
   statCategories: document.querySelector("#stat-categories"),
-  statSemaines:  document.querySelector("#stat-semaines")
+  statSemaines:  document.querySelector("#stat-semaines"),
+  fenetreAdmin:  document.querySelector("#fenetre-admin")
 };
 
 const casesFiltres = Array.from(document.querySelectorAll(".filtres input[type='checkbox']"));
@@ -734,6 +735,11 @@ function mettreAJourCompteurs() {
   // Fenêtre des statistiques ouverte : ses chiffres suivent les signalements reçus en temps réel
   if (elements.fenetreStatistiques.open) {
     afficherStatistiques();
+  }
+
+  // Panel admin ouvert : sa liste suit aussi les ajouts et les suppressions (section 15)
+  if (elements.fenetreAdmin.open) {
+    afficherListeAdmin();
   }
 }
 
@@ -1390,18 +1396,29 @@ listeProfil.querySelectorAll("button[data-action]").forEach(function (bouton) {
 // « Se déconnecter » l'efface : il faut alors le retaper.
 let motDePasseAdmin = null;   // null = pas connecté
 
-const fenetreAdmin = document.querySelector("#fenetre-admin");
+const fenetreAdmin = elements.fenetreAdmin;
 const formulaireAdmin = document.querySelector("#formulaire-admin");
 const champMotDePasse = document.querySelector("#mot-de-passe-admin");
 const erreurAdmin = document.querySelector("#erreur-admin");
 const btnConnexionAdmin = document.querySelector("#btn-connexion-admin");
 const gestionAdmin = document.querySelector("#gestion-admin");
 const btnDeconnexionAdmin = document.querySelector("#btn-deconnexion-admin");
+const messageAdmin = document.querySelector("#message-admin");
+const listeAdmin = document.querySelector("#liste-admin");
+const listeAdminVide = document.querySelector("#liste-admin-vide");
 
 // Affiche un message d'erreur dans la fenêtre ("" = le cacher)
 function afficherErreurAdmin(message) {
   erreurAdmin.textContent = message;
   erreurAdmin.hidden = message === "";
+}
+
+// Affiche un message dans la partie gestion ("" = le cacher) :
+// en rouge si c'est une erreur, en gris sinon (« Signalement supprimé. »)
+function afficherMessageAdmin(message, estErreur) {
+  messageAdmin.textContent = message;
+  messageAdmin.className = estErreur ? "erreur-formulaire" : "aide";
+  messageAdmin.hidden = message === "";
 }
 
 // Montre la partie de la fenêtre qui correspond à l'état :
@@ -1410,10 +1427,14 @@ function afficherEtatAdmin() {
   const connecte = motDePasseAdmin !== null;
   formulaireAdmin.hidden = connecte;
   gestionAdmin.hidden = !connecte;
+  if (connecte) {
+    afficherListeAdmin();
+  }
 }
 
 function ouvrirAdmin() {
   afficherErreurAdmin("");
+  afficherMessageAdmin("", false);
   afficherEtatAdmin();
   fenetreAdmin.showModal();
   if (motDePasseAdmin === null) {
@@ -1465,6 +1486,92 @@ btnDeconnexionAdmin.addEventListener("click", function () {
   champMotDePasse.focus();
 });
 
+// Redessine la liste du panel : TOUS les signalements (les filtres et la recherche
+// de la page ne s'appliquent pas ici), du plus récent au plus ancien.
+// Appelée à la connexion, puis par mettreAJourCompteurs (section 9) à chaque
+// ajout ou suppression tant que la fenêtre est ouverte.
+function afficherListeAdmin() {
+  const plusRecentsDabord = signalements.slice().sort(function (a, b) {
+    return new Date(b.created_at) - new Date(a.created_at);
+  });
+  listeAdmin.replaceChildren(...plusRecentsDabord.map(creerLigneAdmin));
+  listeAdminVide.hidden = plusRecentsDabord.length > 0;
+}
+
+// Crée une ligne : pastille de couleur, catégorie, description, date, bouton « Supprimer ».
+// Textes ajoutés avec textContent : une description ne peut pas injecter de code.
+function creerLigneAdmin(signalement) {
+  const nom = CATEGORIES[signalement.categorie].nom;
+  const ligne = document.createElement("li");
+  ligne.className = "ligne-admin";
+
+  const pastille = document.createElement("span");
+  pastille.className = "pastille " + signalement.categorie;   // même couleur que l'épingle
+  pastille.setAttribute("aria-hidden", "true");
+
+  const texte = document.createElement("div");
+  texte.className = "ligne-admin-texte";
+  const titre = document.createElement("strong");
+  titre.textContent = nom;
+  const description = document.createElement("span");
+  description.className = "ligne-admin-description";
+  description.textContent = " – " + signalement.description;
+  texte.append(titre, description, creerTempsPublication(signalement.created_at));
+
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.className = "bouton-supprimer";
+  bouton.innerHTML = iconeSvg("poubelle");   // texte constant (voir icones.js)
+  const texteBouton = document.createElement("span");
+  texteBouton.className = "texte-bouton";
+  texteBouton.textContent = "Supprimer";
+  bouton.append(texteBouton);
+  // Nom complet pour les lecteurs d'écran : on sait quel signalement on supprime
+  bouton.setAttribute("aria-label", "Supprimer le signalement " + nom + " : " + signalement.description);
+  bouton.addEventListener("click", function () {
+    supprimerDepuisAdmin(signalement, bouton, texteBouton);
+  });
+
+  ligne.append(pastille, texte, bouton);
+  return ligne;
+}
+
+// Supprime un signalement après confirmation, puis le retire de la page
+async function supprimerDepuisAdmin(signalement, bouton, texteBouton) {
+  const nom = CATEGORIES[signalement.categorie].nom;
+  const confirme = window.confirm(
+    "Supprimer définitivement ce signalement ?\n\n" + nom + " – " + signalement.description
+  );
+  if (!confirme) {
+    return;
+  }
+
+  // Bouton désactivé pendant l'envoi, pour éviter un double clic
+  bouton.disabled = true;
+  texteBouton.textContent = "Suppression…";
+  afficherMessageAdmin("", false);
+  try {
+    const efface = await supprimerSignalementAdmin(signalement.id, motDePasseAdmin);
+    // Effacé maintenant, ou déjà effacé par un autre admin : dans les deux cas,
+    // il n'existe plus dans la base, on le retire donc de la page (et de cette liste)
+    retirerSignalement(signalement.id);
+    afficherMessageAdmin(efface ? "Signalement supprimé." : "Ce signalement avait déjà été supprimé.", false);
+  } catch (erreur) {
+    if (erreur.code === ERREUR_MOT_DE_PASSE) {
+      // Le mot de passe a été changé dans Supabase depuis la connexion : on se reconnecte
+      motDePasseAdmin = null;
+      afficherEtatAdmin();
+      afficherErreurAdmin("Le mot de passe a changé. Reconnectez-vous.");
+      champMotDePasse.focus();
+      return;
+    }
+    console.error("Suppression impossible :", erreur);
+    afficherMessageAdmin("Le signalement n'a pas pu être supprimé. Vérifiez votre connexion et réessayez.", true);
+    bouton.disabled = false;
+    texteBouton.textContent = "Supprimer";
+  }
+}
+
 document.querySelector("#btn-admin").addEventListener("click", ouvrirAdmin);
 document.querySelector("#btn-fermer-admin").addEventListener("click", function () {
   fenetreAdmin.close();
@@ -1474,6 +1581,7 @@ document.querySelector("#btn-fermer-admin").addEventListener("click", function (
 fenetreAdmin.addEventListener("close", function () {
   champMotDePasse.value = "";
   afficherErreurAdmin("");
+  afficherMessageAdmin("", false);
 });
 
 
