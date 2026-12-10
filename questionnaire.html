@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeMap – Questionnaire du test</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    /* Questionnaire participant du test d'utilisabilité (SEQ + SUS)
+       Pensé pour le téléphone : une seule colonne, grandes zones à toucher. */
+    :root {
+      --marine: #0f2a4a;
+      --menthe: #2fb592;
+      --fond: #f4f7fa;
+      --carte: #ffffff;
+      --texte: #14202e;
+      --gris: #5b6b7c;
+      --ligne: #d9e1ea;
+      --rouge: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { background: var(--marine); color: #fff; padding: 20px 18px 22px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header h1 span { color: var(--menthe); }
+    header p { margin: 4px 0 0; color: #c9d6e4; font-size: 14px; }
+    main { max-width: 640px; margin: 0 auto; padding: 18px 14px 40px; }
+    .bloc { background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    .bloc h2 { margin: 0 0 4px; font-size: 18px; }
+    .aide { margin: 0 0 10px; color: var(--gris); font-size: 14px; }
+    label.champ { display: block; font-weight: 600; font-size: 15px; margin: 10px 0 4px; }
+    input[type=text], textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--ligne); border-radius: 8px; background: var(--fond); color: var(--texte); }
+    textarea { min-height: 70px; resize: vertical; }
+    .case { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin-top: 8px; }
+    .case input { width: 22px; height: 22px; margin-top: 1px; flex: none; }
+    .question { padding: 12px 0; border-top: 1px solid var(--ligne); }
+    .question:first-of-type { border-top: 0; padding-top: 4px; }
+    .question p { margin: 0 0 8px; font-size: 15px; }
+    .echelle { display: flex; gap: 6px; }
+    .echelle label { flex: 1; }
+    .echelle input { position: absolute; opacity: 0; }
+    .echelle span { display: grid; place-items: center; height: 44px; border: 1px solid var(--ligne); border-radius: 8px; font-weight: 700; background: var(--fond); cursor: pointer; }
+    .echelle input:checked + span { background: var(--menthe); border-color: var(--menthe); color: #fff; }
+    .echelle input:focus-visible + span { outline: 3px solid var(--marine); }
+    .bornes { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--gris); margin-top: 3px; }
+    .manque p { color: var(--rouge); }
+    button { width: 100%; border: 0; border-radius: 10px; background: var(--marine); color: #fff; font: 700 17px system-ui, sans-serif; padding: 15px; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    #message { margin: 12px 0 0; font-weight: 600; text-align: center; }
+    #message.erreur { color: var(--rouge); }
+    .merci { text-align: center; padding: 40px 18px; }
+    .merci h2 { font-size: 24px; margin: 0 0 8px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Safe<span>Map</span> – Questionnaire</h1>
+    <p>Test d'utilisabilité · 8WEB101 · environ 3 minutes</p>
+  </header>
+
+  <main>
+    <form id="formulaire" novalidate>
+      <section class="bloc">
+        <h2>Avant de commencer</h2>
+        <p class="aide">Le code vous est donné par l'équipe (P1, P2…). Votre nom n'est pas demandé.</p>
+        <label class="champ" for="code">Code participant</label>
+        <input type="text" id="code" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="P1">
+        <label class="case"><input type="checkbox" id="consentement">J'accepte de participer au test et que mes réponses soient utilisées pour analyser le site, dans le cadre du cours.</label>
+      </section>
+
+      <section class="bloc">
+        <h2>Les tâches</h2>
+        <p class="aide">Dans l'ensemble, cette tâche était… Laissez vide une tâche que vous n'avez pas faite.</p>
+        <div id="seq"></div>
+      </section>
+
+      <section class="bloc">
+        <h2>Le site en général</h2>
+        <p class="aide">Répondez spontanément, sans trop réfléchir. 1 = pas du tout d'accord, 5 = tout à fait d'accord.</p>
+        <div id="sus"></div>
+      </section>
+
+      <section class="bloc">
+        <h2>Pour finir</h2>
+        <label class="champ" for="deroute">Qu'est-ce qui vous a le plus dérouté ?</label>
+        <textarea id="deroute" maxlength="1000"></textarea>
+        <label class="champ" for="plu">Qu'est-ce qui vous a le plus plu ?</label>
+        <textarea id="plu" maxlength="1000"></textarea>
+        <label class="champ" for="utiliserait">Utiliseriez-vous SafeMap dans votre quartier ? Pourquoi ?</label>
+        <textarea id="utiliserait" maxlength="1000"></textarea>
+      </section>
+
+      <button type="submit" id="envoyer">Envoyer mes réponses</button>
+      <p id="message" role="status"></p>
+    </form>
+
+    <section class="bloc merci" id="merci" hidden>
+      <h2>Merci !</h2>
+      <p>Vos réponses ont bien été envoyées. Vous pouvez fermer cette page.</p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/spclient.js"></script>
+  <script>
+    // =====================================================================
+    // Questionnaire participant : SEQ (après chaque tâche) + SUS (à la fin)
+    // Les réponses vont dans la table Supabase « reponses_questionnaire ».
+    // =====================================================================
+
+    const TACHES = [
+      { id: "seq_t1", nom: "Tâche 1 – Signaler un lampadaire éteint" },
+      { id: "seq_t2", nom: "Tâche 2 – Voir seulement les problèmes de routes" },
+      { id: "seq_t3", nom: "Tâche 3 – Trouver le secteur le plus signalé" }
+    ];
+
+    const ENONCES_SUS = [
+      "Je voudrais utiliser ce système fréquemment.",
+      "Ce système est inutilement complexe.",
+      "Ce système est facile à utiliser.",
+      "J'aurais besoin du soutien d'une personne technicienne pour être capable d'utiliser ce système.",
+      "Les différentes fonctionnalités de ce système sont bien intégrées.",
+      "Il y a trop d'incohérences dans ce système.",
+      "La plupart des gens apprendront à utiliser ce système très rapidement.",
+      "Ce système est très lourd à utiliser.",
+      "Je me suis senti·e très en confiance en utilisant ce système.",
+      "J'ai eu besoin d'apprendre beaucoup de choses avant de pouvoir utiliser ce système."
+    ];
+
+    // Crée une question avec une échelle de boutons (1 à max)
+    function creerQuestion(nom, texte, max, gauche, droite) {
+      const bloc = document.createElement("div");
+      bloc.className = "question";
+      bloc.dataset.nom = nom;
+
+      const p = document.createElement("p");
+      p.textContent = texte;
+      bloc.appendChild(p);
+
+      const echelle = document.createElement("div");
+      echelle.className = "echelle";
+      for (let i = 1; i <= max; i++) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = nom;
+        input.value = i;
+        input.setAttribute("aria-label", texte + " : " + i);
+        const span = document.createElement("span");
+        span.textContent = i;
+        label.append(input, span);
+        echelle.appendChild(label);
+      }
+      bloc.appendChild(echelle);
+
+      const bornes = document.createElement("div");
+      bornes.className = "bornes";
+      bornes.innerHTML = "<span></span><span></span>";
+      bornes.children[0].textContent = gauche;
+      bornes.children[1].textContent = droite;
+      bloc.appendChild(bornes);
+      return bloc;
+    }
+
+    const zoneSeq = document.getElementById("seq");
+    TACHES.forEach(function (tache) {
+      zoneSeq.appendChild(creerQuestion(tache.id, tache.nom, 7, "Très difficile", "Très facile"));
+    });
+
+    const zoneSus = document.getElementById("sus");
+    ENONCES_SUS.forEach(function (enonce, i) {
+      zoneSus.appendChild(creerQuestion("sus" + i, (i + 1) + ". " + enonce, 5, "Pas du tout d'accord", "Tout à fait d'accord"));
+    });
+
+    // Le code peut venir du lien (questionnaire.html?p=P3)
+    const codeLien = new URLSearchParams(location.search).get("p");
+    if (codeLien) document.getElementById("code").value = codeLien.slice(0, 12).toUpperCase();
+
+    function valeur(nom) {
+      const coche = document.querySelector('input[name="' + nom + '"]:checked');
+      return coche ? Number(coche.value) : null;
+    }
+
+    function afficherMessage(texte, erreur) {
+      const message = document.getElementById("message");
+      message.textContent = texte;
+      message.className = erreur ? "erreur" : "";
+    }
+
+    const formulaire = document.getElementById("formulaire");
+    const bouton = document.getElementById("envoyer");
+
+    formulaire.addEventListener("submit", async function (evenement) {
+      evenement.preventDefault();
+      document.querySelectorAll(".manque").forEach(function (el) { el.classList.remove("manque"); });
+
+      const code = document.getElementById("code").value.trim().toUpperCase();
+      const consentement = document.getElementById("consentement").checked;
+      const sus = ENONCES_SUS.map(function (_, i) { return valeur("sus" + i); });
+
+      // Vérifications avant l'envoi
+      if (!code) {
+        afficherMessage("Entrez le code donné par l'équipe (P1, P2…).", true);
+        document.getElementById("code").focus();
+        return;
+      }
+      if (!consentement) {
+        afficherMessage("Cochez la case de consentement pour envoyer.", true);
+        return;
+      }
+      const manquantes = sus.map(function (v, i) { return v === null ? i : -1; }).filter(function (i) { return i >= 0; });
+      if (manquantes.length) {
+        manquantes.forEach(function (i) {
+          document.querySelector('.question[data-nom="sus' + i + '"]').classList.add("manque");
+        });
+        afficherMessage("Il manque " + manquantes.length + " réponse(s) dans « Le site en général ».", true);
+        document.querySelector(".manque").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      const reponse = {
+        code: code,
+        consentement: true,
+        seq_t1: valeur("seq_t1"),
+        seq_t2: valeur("seq_t2"),
+        seq_t3: valeur("seq_t3"),
+        sus: sus,
+        deroute: document.getElementById("deroute").value.trim() || null,
+        plu: document.getElementById("plu").value.trim() || null,
+        utiliserait: document.getElementById("utiliserait").value.trim() || null
+      };
+
+      if (!window.supabaseClient) {
+        afficherMessage("Pas de connexion au serveur. Vérifiez Internet et réessayez.", true);
+        return;
+      }
+
+      bouton.disabled = true;
+      afficherMessage("Envoi en cours…", false);
+
+      // Pas de .select() après l'insertion : la table est en « ajout seulement »
+      const { error } = await window.supabaseClient.from("reponses_questionnaire").insert(reponse);
+
+      if (error) {
+        console.error(error);
+        bouton.disabled = false;
+        afficherMessage("L'envoi a échoué. Réessayez ou prévenez l'équipe.", true);
+        return;
+      }
+
+      formulaire.hidden = true;
+      document.getElementById("merci").hidden = false;
+      window.scrollTo(0, 0);
+    });
+  </script>
+</body>
+</html>
