@@ -38,30 +38,23 @@
       <span><svg class="icone" aria-hidden="true"><use href="#ic-immeuble"></use></svg>Aider Les Autres</span>
     </div>
     <div class="actions-haut">
-      <!-- Recherche : la loupe ouvre un champ qui filtre la liste et la carte (voir app.js, section 14) -->
+      <!-- Recherche : la loupe ouvre un champ qui filtre la liste et la carte (voir app.js, section 14).
+           Le champ est caché par le CSS (pas par hidden) pour que son ouverture soit animée -->
       <div class="recherche">
         <input id="champ-recherche" class="champ-recherche" type="search" placeholder="Rechercher un signalement…"
-               aria-label="Rechercher un signalement" autocomplete="off" hidden>
+               aria-label="Rechercher un signalement" autocomplete="off">
         <button id="btn-recherche" class="bouton-rond bouton-loupe" type="button" aria-label="Rechercher" aria-expanded="false" aria-controls="champ-recherche">
           <svg class="icone" aria-hidden="true"><use href="#ic-loupe"></use></svg>
         </button>
       </div>
-      <!-- Cloche : nombre de signalements reçus en direct depuis l'ouverture de la page.
-           Un clic remet le compteur à zéro et montre la liste (voir app.js, section 14) -->
-      <button id="btn-alertes" class="bouton-rond" type="button" aria-label="Nouveaux signalements reçus : 0">
-        <svg class="icone" aria-hidden="true"><use href="#ic-cloche"></use></svg>
-        <span id="nb-alertes" class="pastille-alertes" aria-hidden="true" hidden>0</span>
-      </button>
-      <!-- Menu rond : raccourcis vers les pages du projet -->
+      <!-- Menu rond : l'administration (connexion par mot de passe, voir app.js section 15)
+           et le code source ; les autres pages sont dans le menu de gauche -->
       <div class="menu-profil">
         <button id="btn-profil" class="bouton-profil" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="liste-profil">
           <span class="avatar" aria-hidden="true">A</span>
           <svg class="icone chevron" aria-hidden="true"><use href="#ic-chevron"></use></svg>
         </button>
         <ul id="liste-profil" class="liste-profil" hidden>
-          <li><button type="button" data-action="statistiques">Statistiques</button></li>
-          <li><a href="vue3d.html">Vue 3D</a></li>
-          <li><button type="button" data-action="a-propos">À propos du projet</button></li>
           <li><button type="button" data-action="admin">Administration</button></li>
           <li><a href="https://github.com/AbdelaaliKAINA/SafeMap" target="_blank" rel="noopener noreferrer">Code source (GitHub)</a></li>
         </ul>
@@ -70,16 +63,18 @@
   </header>
 
   <div class="corps">
-  <!-- Menu de gauche : chaque entrée mène à une vraie partie du site -->
-  <nav class="menu-lateral" aria-label="Menu principal">
-    <a class="lien-menu actif" href="#carte" aria-current="page"><svg class="icone" aria-hidden="true"><use href="#ic-accueil"></use></svg>Carte interactive</a>
-    <a class="lien-menu" href="#titre-liste"><svg class="icone" aria-hidden="true"><use href="#ic-autre"></use></svg>Signalements</a>
+  <!-- Menu de gauche : chaque entrée mène à une vraie partie du site.
+       Le premier bouton le replie à ses seules icônes, pour agrandir la carte (voir app.js, section 14).
+       Le nom de chaque entrée est dans un <span class="texte-menu"> : caché quand le menu est replié.
+       La classe « actif » (fond vert) passe à l'entrée cliquée (voir app.js, section 14). -->
+  <nav id="menu-lateral" class="menu-lateral" aria-label="Menu principal">
+    <button id="btn-replier-menu" class="lien-menu bouton-replier" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-replier-menu"></use></svg><span class="texte-menu">Replier le menu</span></button>
+    <a class="lien-menu actif" href="#carte" aria-current="true"><svg class="icone" aria-hidden="true"><use href="#ic-accueil"></use></svg><span class="texte-menu">Carte interactive</span></a>
+    <a class="lien-menu" href="#titre-liste"><svg class="icone" aria-hidden="true"><use href="#ic-autre"></use></svg><span class="texte-menu">Signalements</span></a>
     <!-- Ouvre la fenêtre des statistiques (voir app.js, section 13) -->
-    <button id="btn-statistiques" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-barres"></use></svg>Statistiques</button>
-    <a class="lien-menu" href="vue3d.html"><svg class="icone" aria-hidden="true"><use href="#ic-couches"></use></svg>Analyse territoriale</a>
-    <button id="btn-a-propos" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-info"></use></svg>À propos du projet</button>
-    <!-- Ouvre le panel admin : connexion par mot de passe (voir app.js, section 15) -->
-    <button id="btn-admin" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-cadenas"></use></svg>Administration</button>
+    <button id="btn-statistiques" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-barres"></use></svg><span class="texte-menu">Statistiques</span></button>
+    <a class="lien-menu" href="vue3d.html"><svg class="icone" aria-hidden="true"><use href="#ic-couches"></use></svg><span class="texte-menu">Analyse territoriale</span></a>
+    <button id="btn-a-propos" class="lien-menu" type="button"><svg class="icone" aria-hidden="true"><use href="#ic-info"></use></svg><span class="texte-menu">À propos du projet</span></button>
     <!-- État de la connexion à Supabase : lu par les lecteurs d'écran, invisible à l'écran -->
     <span id="mode" class="mode visuellement-cache" data-etat="local" role="status" aria-live="polite">Mode local</span>
     <!-- Décor : montagnes et sapins du Saguenay, en bas du menu -->
@@ -180,7 +175,7 @@
     </form>
   </dialog>
 
-  <!-- Fenêtre des statistiques : elle s'ouvre avec le bouton « Statistiques » de la barre du haut.
+  <!-- Fenêtre des statistiques : elle s'ouvre avec l'entrée « Statistiques » du menu de gauche.
        Son contenu est créé par afficherStatistiques (app.js, section 13), à l'ouverture
        puis à chaque nouveau signalement tant qu'elle reste ouverte. -->
   <dialog id="fenetre-statistiques" class="fenetre fenetre-statistiques" aria-labelledby="titre-statistiques">

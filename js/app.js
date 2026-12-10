@@ -17,8 +17,8 @@
  *  11. Liste des signalements : un clic centre la carte sur le signalement
  *  12. Carte de chaleur des signalements (plugin Leaflet.heat), qui suit les filtres
  *  13. Statistiques : chiffres clés, répartition par catégorie et par semaine
- *  14. Interface : bouton « Faire un signalement », recherche (loupe), cloche des
- *      nouveaux signalements, menu rond et fenêtre « À propos du projet »
+ *  14. Interface : bouton « Faire un signalement », recherche (loupe), menu rond,
+ *      menu de gauche repliable et fenêtre « À propos du projet »
  *  15. Panel admin : connexion par mot de passe (vérifié par Supabase)
  *      et suppression des signalements
  *
@@ -947,7 +947,6 @@ function ecouterNouveauxSignalements() {
         // null = déjà affiché (par exemple notre propre signalement) : on ne fait rien
         if (afficherSignalementEnregistre(nouveau) !== null) {
           mettreAJourCompteurs();
-          ajouterAlerte(); // la cloche de la barre du haut compte les nouveaux signalements
           notifier("Nouveau signalement : " + CATEGORIES[nouveau.categorie].nom);
         }
       }
@@ -1216,7 +1215,7 @@ elements.btnFermerStatistiques.addEventListener("click", function () {
 
 
 /* =========================================================================
- * 14. INTERFACE : FAIRE UN SIGNALEMENT, RECHERCHE, CLOCHE, MENU, À PROPOS
+ * 14. INTERFACE : FAIRE UN SIGNALEMENT, RECHERCHE, MENUS, À PROPOS
  * ========================================================================= */
 
 // « Ma position » est placé dans le coin haut-gauche de la carte, sous les boutons de
@@ -1276,19 +1275,27 @@ function synchroniserMarqueursRecherche() {
 
 const champRecherche = document.querySelector("#champ-recherche");
 const btnRecherche = document.querySelector("#btn-recherche");
+const barreHaut = document.querySelector(".barre-haut");
+
+// L'ouverture passe par la classe « recherche-ouverte » de la barre du haut, et non par
+// l'attribut hidden : le CSS peut ainsi animer le champ (il se déroule depuis la loupe)
+// et effacer en même temps le dessin de la ville derrière lui (voir style.css, section 14).
+function rechercheEstOuverte() {
+  return barreHaut.classList.contains("recherche-ouverte");
+}
 
 function fermerRecherche() {
   champRecherche.value = "";
   texteRecherche = "";
-  champRecherche.hidden = true;
+  barreHaut.classList.remove("recherche-ouverte");
   btnRecherche.setAttribute("aria-expanded", "false");
   mettreAJourCompteurs();
 }
 
 // La loupe ouvre le champ ; un second clic le referme et efface la recherche
 btnRecherche.addEventListener("click", function () {
-  if (champRecherche.hidden) {
-    champRecherche.hidden = false;
+  if (!rechercheEstOuverte()) {
+    barreHaut.classList.add("recherche-ouverte");
     btnRecherche.setAttribute("aria-expanded", "true");
     champRecherche.focus();
   } else {
@@ -1308,29 +1315,6 @@ champRecherche.addEventListener("keydown", function (evenement) {
   }
 });
 
-// Cloche : nombre de signalements reçus en direct (temps réel) depuis l'ouverture de la page
-let nombreAlertes = 0;
-const btnAlertes = document.querySelector("#btn-alertes");
-const pastilleAlertes = document.querySelector("#nb-alertes");
-
-function afficherAlertes() {
-  pastilleAlertes.textContent = nombreAlertes > 9 ? "9+" : nombreAlertes;
-  pastilleAlertes.hidden = nombreAlertes === 0;
-  btnAlertes.setAttribute("aria-label", "Nouveaux signalements reçus : " + nombreAlertes);
-}
-
-function ajouterAlerte() {
-  nombreAlertes++;
-  afficherAlertes();
-}
-
-// Un clic remet la cloche à zéro et montre la liste, où les nouveaux sont en tête
-btnAlertes.addEventListener("click", function () {
-  nombreAlertes = 0;
-  afficherAlertes();
-  document.querySelector("#titre-liste").scrollIntoView({ behavior: "smooth", block: "start" });
-});
-
 // Fenêtre « À propos du projet »
 const fenetreAPropos = document.querySelector("#fenetre-a-propos");
 
@@ -1344,7 +1328,8 @@ document.querySelector("#btn-fermer-a-propos").addEventListener("click", functio
 });
 
 // Menu rond de la barre du haut : il s'ouvre et se ferme au clic, se ferme avec
-// Échap ou un clic ailleurs, et ses boutons ouvrent les fenêtres du site
+// Échap ou un clic ailleurs. Il ne garde que l'administration (seul accès au panel
+// admin) et le code source : les autres pages sont dans le menu de gauche.
 const btnProfil = document.querySelector("#btn-profil");
 const listeProfil = document.querySelector("#liste-profil");
 
@@ -1371,18 +1356,103 @@ document.addEventListener("keydown", function (evenement) {
   }
 });
 
-listeProfil.querySelectorAll("button[data-action]").forEach(function (bouton) {
-  bouton.addEventListener("click", function () {
-    basculerMenuProfil(false);
-    if (bouton.dataset.action === "statistiques") {
-      elements.btnStatistiques.click();   // même chemin que l'entrée « Statistiques » du menu de gauche
-    } else if (bouton.dataset.action === "admin") {
-      ouvrirAdmin();                      // fenêtre du panel admin (section 15)
+listeProfil.querySelector("button[data-action='admin']").addEventListener("click", function () {
+  basculerMenuProfil(false);
+  ouvrirAdmin();   // fenêtre du panel admin (section 15)
+});
+
+// Menu de gauche : le bouton « Replier le menu » le réduit à ses icônes, pour laisser
+// plus de place à la carte. Le choix est gardé dans le navigateur (localStorage) :
+// le menu reste replié après un rechargement de la page.
+const menuLateral = document.querySelector("#menu-lateral");
+const btnReplierMenu = document.querySelector("#btn-replier-menu");
+const CLE_MENU_REPLIE = "safemap-menu-replie";
+
+function replierMenu(replie) {
+  menuLateral.classList.toggle("replie", replie);
+  btnReplierMenu.querySelector("use").setAttribute("href", replie ? "#ic-deplier-menu" : "#ic-replier-menu");
+  btnReplierMenu.querySelector(".texte-menu").textContent = replie ? "Déplier le menu" : "Replier le menu";
+
+  // Menu replié : on ne voit plus que les icônes, leur nom s'affiche donc au survol
+  // (infobulle title). Les lecteurs d'écran, eux, lisent toujours le texte caché.
+  menuLateral.querySelectorAll(".lien-menu").forEach(function (lien) {
+    if (replie) {
+      lien.title = lien.textContent;
     } else {
-      ouvrirAPropos();
+      lien.removeAttribute("title");
     }
   });
+}
+
+btnReplierMenu.addEventListener("click", function () {
+  const replie = !menuLateral.classList.contains("replie");
+  replierMenu(replie);
+  // localStorage peut être bloqué (cookies refusés) : le menu marche alors sans mémoire
+  try {
+    localStorage.setItem(CLE_MENU_REPLIE, replie ? "oui" : "non");
+  } catch (erreur) {
+    console.warn("Choix du menu non mémorisé :", erreur);
+  }
 });
+
+// Au chargement : on remet le menu comme la personne l'a laissé
+let menuDejaReplie = false;
+try {
+  menuDejaReplie = localStorage.getItem(CLE_MENU_REPLIE) === "oui";
+} catch (erreur) {
+  console.warn("Choix du menu non lu :", erreur);
+}
+replierMenu(menuDejaReplie);
+
+// Quand le menu se replie ou se déplie, la zone de la carte change de largeur sans que la
+// fenêtre change de taille : Leaflet ne le voit pas et laisserait une bande grise.
+// ResizeObserver nous prévient à chaque changement de taille de la carte, et
+// invalidateSize() demande à Leaflet de remplir la nouvelle surface.
+new ResizeObserver(function () {
+  carte.invalidateSize();
+}).observe(carte.getContainer());
+
+// Entrée active du menu de gauche (fond vert) : elle suit l'entrée cliquée.
+// « Carte interactive » et « Signalements » mènent à une partie de la page : elles restent
+// actives jusqu'au prochain choix. « Statistiques » et « À propos du projet » ouvrent une
+// fenêtre : elles ne sont actives que tant que la fenêtre est ouverte, puis l'entrée
+// d'avant le redevient. « Analyse territoriale » ouvre une autre page (vue3d.html).
+let sectionActive = menuLateral.querySelector(".lien-menu.actif");
+
+function activerEntreeMenu(entree) {
+  menuLateral.querySelectorAll(".lien-menu").forEach(function (lien) {
+    const estActive = lien === entree;
+    lien.classList.toggle("actif", estActive);
+    // aria-current annonce l'entrée active aux lecteurs d'écran (le vert ne se voit pas)
+    if (estActive) {
+      lien.setAttribute("aria-current", "true");
+    } else {
+      lien.removeAttribute("aria-current");
+    }
+  });
+}
+
+// Liens vers une partie de la page (href qui commence par « # »)
+menuLateral.querySelectorAll("a.lien-menu[href^='#']").forEach(function (lien) {
+  lien.addEventListener("click", function () {
+    sectionActive = lien;
+    activerEntreeMenu(lien);
+  });
+});
+
+// Entrées qui ouvrent une fenêtre : l'évènement « close » arrive quelle que soit la
+// façon de la fermer (bouton ×, touche Échap), on rend alors la main à la section d'avant.
+function relierFenetreAuMenu(bouton, fenetre) {
+  bouton.addEventListener("click", function () {
+    activerEntreeMenu(bouton);
+  });
+  fenetre.addEventListener("close", function () {
+    activerEntreeMenu(sectionActive);
+  });
+}
+
+relierFenetreAuMenu(elements.btnStatistiques, elements.fenetreStatistiques);
+relierFenetreAuMenu(document.querySelector("#btn-a-propos"), fenetreAPropos);
 
 
 /* =========================================================================
@@ -1572,7 +1642,7 @@ async function supprimerDepuisAdmin(signalement, bouton, texteBouton) {
   }
 }
 
-document.querySelector("#btn-admin").addEventListener("click", ouvrirAdmin);
+// La fenêtre s'ouvre par l'entrée « Administration » du menu rond (section 14)
 document.querySelector("#btn-fermer-admin").addEventListener("click", function () {
   fenetreAdmin.close();
 });

@@ -1394,53 +1394,69 @@ body.vue3d {
   --couleur-menthe: #3cc9a5;          /* logo et « Map » */
   --couleur-page: #f2f5f8;            /* fond de la zone de contenu */
   --couleur-case: var(--couleur-principale);   /* cases à cocher des filtres */
-  --hauteur-barre: 112px;
+  --hauteur-barre: 72px;              /* barre basse : plus de place pour la carte */
+  --courbe-douce: cubic-bezier(0.22, 1, 0.36, 1);   /* animation rapide au début, qui ralentit à la fin */
 }
 
 body {
   background: var(--couleur-marine);
 }
 
-/* Barre du haut : bleu marine, avec la silhouette de la ville et d'un pont
-   suspendu (dessin SVG très léger, placé à droite du titre) */
+/* Barre du haut : dégradé bleu marine.
+   Marge de gauche de 15 px : le logo est centré au-dessus des icônes du menu de gauche.
+   z-index : la barre et son menu rond passent devant la carte ; il permet aussi au
+   dessin de la ville (ci-dessous) de rester derrière le texte de la barre. */
 .barre-haut {
   position: relative;
+  z-index: 1001;
   justify-content: flex-start;
-  gap: 32px;
-  padding: 0 32px 0 44px;
+  gap: 24px;
+  padding: 0 28px 0 15px;
   border-bottom: 0;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='112' fill='%2338a3b5' fill-opacity='0.2' stroke='%2338a3b5' stroke-opacity='0.4'%3E%3Cg stroke='none'%3E%3Cpath d='M0 112V84h14V70h10v14h12V60h18v52zM60 112V66h16V50h8v-8h6v8h8v62zM104 112V74h12V58h14v54zM136 112V44h10v-8h8v8h10v68zM170 112V70h16V54h12v58zM204 112V80h20V64h10v48z'/%3E%3C/g%3E%3Cpath d='M250 96h310' stroke-width='3'/%3E%3Cpath d='M300 96V28M300 28v68M470 96V28' stroke-width='5'/%3E%3Cpath d='M240 70Q300 26 300 28Q385 96 470 28Q470 26 560 72' fill='none' stroke-width='2'/%3E%3Cpath d='M318 42v54M336 54v42M354 64v32M372 72v24M390 76v20M408 72v24M426 64v32M444 54v42M490 38v58M510 48v48M530 58v38M280 42v54M262 56v40' stroke-width='1'/%3E%3C/svg%3E")
-      right 230px bottom no-repeat,
-    linear-gradient(180deg, var(--couleur-marine-claire), var(--couleur-marine));
+  background: linear-gradient(180deg, var(--couleur-marine-claire), var(--couleur-marine));
   color: white;
 }
 
+/* Silhouette de la ville et d'un pont suspendu (dessin SVG très léger, à droite du titre).
+   Elle est sur un calque à part (::before) pour pouvoir s'effacer quand la recherche
+   s'ouvre : le champ se déroule juste devant. Le dessin fait 112 px de haut :
+   « auto 100% » le réduit à la hauteur de la barre. */
+.barre-haut::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;   /* derrière le texte et les boutons de la barre */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='112' fill='%2338a3b5' fill-opacity='0.2' stroke='%2338a3b5' stroke-opacity='0.4'%3E%3Cg stroke='none'%3E%3Cpath d='M0 112V84h14V70h10v14h12V60h18v52zM60 112V66h16V50h8v-8h6v8h8v62zM104 112V74h12V58h14v54zM136 112V44h10v-8h8v8h10v68zM170 112V70h16V54h12v58zM204 112V80h20V64h10v48z'/%3E%3C/g%3E%3Cpath d='M250 96h310' stroke-width='3'/%3E%3Cpath d='M300 96V28M300 28v68M470 96V28' stroke-width='5'/%3E%3Cpath d='M240 70Q300 26 300 28Q385 96 470 28Q470 26 560 72' fill='none' stroke-width='2'/%3E%3Cpath d='M318 42v54M336 54v42M354 64v32M372 72v24M390 76v20M408 72v24M426 64v32M444 54v42M490 38v58M510 48v48M530 58v38M280 42v54M262 56v40' stroke-width='1'/%3E%3C/svg%3E")
+    right 220px bottom / auto 100% no-repeat;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+/* Recherche ouverte (classe ajoutée par app.js, section 14) : la ville s'efface */
+.barre-haut.recherche-ouverte::before {
+  opacity: 0;
+}
+
 .barre-haut .logo {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   border-radius: 0;
   background: transparent;
   color: #3cc9a5;   /* vert menthe du logo */
 }
 
 .barre-haut .logo .icone {
-  width: 60px;
-  height: 60px;
+  width: 42px;
+  height: 42px;
   stroke-width: 1.7;
 }
 
-.barre-haut .logo {
-  width: 64px;
-  height: 64px;
-}
-
 .barre-haut .marque {
-  gap: 12px;
+  gap: 10px;
 }
 
 .barre-haut .marque strong {
-  font-size: 42px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: white;
@@ -1464,29 +1480,34 @@ body {
 .titre-projet {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
-  padding-left: 24px;
+  padding-left: 20px;
   border-left: 1px solid rgba(255, 255, 255, 0.22);
 }
 
+/* Le titre reste sur une ligne : quand le champ de recherche s'ouvre et prend de la
+   place, il se termine par « … » au lieu de passer sur deux lignes et de sauter */
 .titre-projet strong {
-  font-size: 25px;
+  overflow: hidden;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .titre-projet span {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 19px;
+  gap: 8px;
+  font-size: 14px;
   color: var(--couleur-texte-sur-marine);
 }
 
 .titre-projet span .icone {
-  width: 22px;
-  height: 22px;
+  width: 17px;
+  height: 17px;
   flex: none;
 }
 
@@ -1494,13 +1515,13 @@ body {
   margin-left: auto;
 }
 
-/* Boutons ronds de la barre (loupe, cloche) ; la cloche a une pastille rouge */
+/* Bouton rond de la barre (loupe) */
 .bouton-rond {
   position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -1512,49 +1533,63 @@ body {
 }
 
 .bouton-rond .icone {
-  width: 28px;
-  height: 28px;
+  width: 23px;
+  height: 23px;
 }
 
 /* La loupe est entourée d'un cercle */
 .bouton-loupe {
   border: 1.5px solid rgba(255, 255, 255, 0.45);
+  transition: background 200ms ease, border-color 200ms ease;
 }
 
-.pastille-alertes {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border: 2px solid var(--couleur-marine);
-  border-radius: 999px;
-  background: #ef4444;
-  color: white;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 12px;
-  text-align: center;
+/* Recherche ouverte : la loupe reste allumée (un second clic referme le champ) */
+.barre-haut.recherche-ouverte .bouton-loupe {
+  border-color: white;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* Recherche : la loupe ouvre un champ arrondi à sa gauche */
 .recherche {
   display: flex;
   align-items: center;
-  gap: 4px;
 }
 
+/* Champ fermé : sans largeur et invisible. visibility: hidden le retire du clavier et
+   des lecteurs d'écran, comme l'attribut hidden ; mais, contrairement à hidden
+   (display: none), il laisse le navigateur animer l'ouverture et la fermeture.
+   À la fermeture, le champ rétrécit et s'efface, puis devient invisible après 300 ms. */
 .champ-recherche {
-  width: 260px;
-  height: 40px;
-  padding: 0 14px;
+  width: 0;
+  height: 38px;
+  margin-right: 0;
+  padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   color: white;
   font: inherit;
   font-size: 15px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    width 350ms var(--courbe-douce),
+    margin 350ms var(--courbe-douce),
+    padding 350ms var(--courbe-douce),
+    transform 350ms var(--courbe-douce),
+    opacity 200ms ease,
+    visibility 0s linear 300ms;
+}
+
+/* Champ ouvert : il se déroule vers la gauche à partir de la loupe, qui ne bouge pas.
+   Sans délai, il est visible tout de suite et peut recevoir le focus. */
+.barre-haut.recherche-ouverte .champ-recherche {
+  width: 260px;
+  margin-right: 8px;
+  padding: 0 14px;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .champ-recherche::-webkit-search-cancel-button {
@@ -1572,7 +1607,7 @@ body {
 }
 
 .barre-haut .actions-haut {
-  gap: 18px;
+  gap: 12px;
 }
 
 /* Menu rond : avatar et flèche, puis une liste de liens sous le bouton */
@@ -1598,12 +1633,12 @@ body {
 .avatar {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: #a9bdd1;
   color: white;
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 500;
 }
 
@@ -1647,22 +1682,26 @@ body {
   background: var(--couleur-fond-clair);
 }
 
-/* Page en deux parties sous la barre : menu de gauche, puis le contenu */
+/* Page en deux parties sous la barre : menu de gauche, puis le contenu.
+   « auto » : la première colonne prend la largeur du menu (déplié ou replié). */
 .corps {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   height: calc(100vh - var(--hauteur-barre));
   min-height: 600px;
 }
 
-/* Menu de gauche, dans le prolongement de la barre du haut */
+/* Menu de gauche, dans le prolongement de la barre du haut.
+   Sa largeur change en douceur quand on le replie (voir .menu-lateral.replie). */
 .menu-lateral {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-top: 40px;
+  width: 236px;
+  padding-top: 14px;
   overflow: hidden;
   background: var(--couleur-marine);
+  transition: width 200ms ease;
 }
 
 .lien-menu {
@@ -1672,6 +1711,7 @@ body {
   width: calc(100% - 16px);
   margin: 0 8px;
   padding: 14px 18px;
+  overflow: hidden;      /* menu replié : le texte caché ne dépasse pas de l'entrée */
   border-radius: 10px;
   border: 0;
   background: transparent;
@@ -1683,6 +1723,18 @@ body {
   text-decoration: none;
   white-space: nowrap;   /* chaque entrée tient sur une ligne, comme sur la maquette */
   cursor: pointer;
+}
+
+/* Nom de l'entrée : il s'efface quand le menu se replie */
+.texte-menu {
+  transition: opacity 150ms ease;
+}
+
+/* Bouton « Replier le menu » : en haut du menu, plus discret que les entrées */
+.bouton-replier {
+  margin-bottom: 10px;
+  color: rgba(215, 227, 239, 0.7);
+  font-size: 14px;
 }
 
 .lien-menu .icone {
@@ -1706,6 +1758,20 @@ body {
 .lien-menu:focus-visible {
   outline: 2px solid white;
   outline-offset: -4px;
+}
+
+/* Menu replié (classe ajoutée par replierMenu dans app.js, section 14), sur ordinateur
+   seulement : il ne garde que ses icônes. Elles ne bougent pas : à 72 px de large,
+   l'icône (8 + 18 px du bord) se trouve déjà au milieu. Le texte devient transparent
+   mais reste lu par les lecteurs d'écran ; au survol, une infobulle donne le nom. */
+@media (min-width: 851px) {
+  .menu-lateral.replie {
+    width: 72px;
+  }
+
+  .menu-lateral.replie .texte-menu {
+    opacity: 0;
+  }
 }
 
 /* Décor en bas du menu : montagnes et sapins du Saguenay (dessin SVG) */
@@ -2178,15 +2244,15 @@ body {
 /* Tablette : on garde le menu, mais le titre du projet est plus petit */
 @media (max-width: 1200px) {
   .titre-projet strong {
-    font-size: 17px;
-  }
-
-  .titre-projet span {
     font-size: 15px;
   }
 
+  .titre-projet span {
+    font-size: 13px;
+  }
+
   .barre-haut .marque strong {
-    font-size: 32px;
+    font-size: 25px;
   }
 }
 
@@ -2203,6 +2269,11 @@ body {
     background: var(--couleur-marine);
   }
 
+  /* Pas de dessin de la ville sur téléphone : la barre est trop étroite */
+  .barre-haut::before {
+    display: none;
+  }
+
   .barre-haut .logo,
   .barre-haut .logo .icone {
     width: 36px;
@@ -2217,15 +2288,24 @@ body {
     display: none;
   }
 
-  /* Sur téléphone, le champ de recherche passe sous la barre, sur toute la largeur */
-  .champ-recherche:not([hidden]) {
+  /* Sur téléphone, le champ de recherche passe sous la barre, sur toute la largeur.
+     Au lieu de se dérouler, il glisse un peu vers le bas en apparaissant. */
+  .barre-haut .champ-recherche {
     position: absolute;
     top: 100%;
     left: 12px;
     right: 12px;
     z-index: 1100;
     width: auto;
+    margin: 0;
     background: var(--couleur-marine);
+    transform: translateY(-8px);
+  }
+
+  .barre-haut.recherche-ouverte .champ-recherche {
+    width: auto;
+    margin: 0;
+    transform: none;
   }
 
   .barre-haut .actions-haut {
@@ -2252,7 +2332,7 @@ body {
     display: none;
   }
 
-  /* La cloche reste à droite (annule « width: 100% » de la section 11) */
+  /* La loupe et le menu rond restent à droite (annule « width: 100% » de la section 11) */
   .barre-haut .actions-haut {
     width: auto;
     margin-left: auto;
@@ -2266,9 +2346,15 @@ body {
   .menu-lateral {
     flex-direction: row;
     gap: 4px;
+    width: auto;           /* toute la largeur de l'écran */
     padding: 6px 8px;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  /* Le bandeau est déjà compact : pas de bouton pour le replier */
+  .bouton-replier {
+    display: none;
   }
 
   .lien-menu {
